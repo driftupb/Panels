@@ -1,14 +1,15 @@
-target
-__pycache__/
-**/.venv/
-app/node_modules
-app/build
-app/.svelte-kit
+node_modules/
+target/
+app/.svelte-kit/
+app/build/
+app/test-results/
+app/playwright-report/
+app/tests/e2e/.tmp/
+*.tmp.mjs
+.DS_Store
 
-# Local rover credentials are stored separately from commit-ready config.
-/data/*.secrets.json
-
-# Generated Tauri Android projects and native plugin build artifacts
 /app/src-tauri/gen/
-/app/src-tauri/native/**/android/.tauri/
 /app/src-tauri/native/**/android/build/
+/app/src-tauri/native/**/android/.gradle/
+/app/src-tauri/native/**/android/.tauri/
+/app/src-tauri/native/**/android/.cxx/
