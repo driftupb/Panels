@@ -1,5 +1,5 @@
 {
-  "name": "erc-rover-panels",
+  "name": "panels-app",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -7,35 +7,29 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "tauri": "bun run scripts/tauri.ts",
-    "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build",
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
-  },
-  "devDependencies": {
-    "@sveltejs/kit": "^2.70.3",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@tauri-apps/cli": "^2.12.4",
-    "@types/bun": "^1.4.4",
-    "@types/node": "^26.6.6",
-    "@types/three": "^0.185.4",
-    "phosphor-icons-svelte": "2.1.0",
-    "svelte": "^5.57.3",
-    "svelte-check": "^4.7.7",
-    "typescript": "~6",
-    "vite": "^8.3.5"
+    "tauri": "tauri"
   },
   "dependencies": {
+    "@panels/sdk": "workspace:*",
     "@sveltejs/adapter-static": "^3.0.10",
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-http": "^2.8.3",
     "@tauri-apps/plugin-process": "~2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "html2canvas": "^1.4.1",
-    "svelte-portal": "^2.2.1",
-    "three": "^0.185.1",
-    "virtual-gamepad-lib": "^0.3.3"
+    "phosphor-icons-svelte": "2.1.0",
+    "svelte-portal": "^2.2.1"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "^2.70.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@tauri-apps/cli": "^2.12.4",
+    "@types/node": "^26.6.6",
+    "svelte": "^5.57.3",
+    "svelte-check": "^4.7.7",
+    "typescript": "~6",
+    "vite": "^8.3.5"
   }
 }
