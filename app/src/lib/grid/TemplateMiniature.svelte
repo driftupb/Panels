@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Template } from "$lib/types"
-  import { getComponent } from "$lib/widgets/registry"
+  import { getComponent } from "$lib/widgets/registry.svelte"
 
   let { t }: { t: Template } = $props()
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import PreviewCard from "$lib/ui/PreviewCard.svelte"
-  import { getComponents } from "$lib/widgets/registry"
+  import { getComponents } from "$lib/widgets/registry.svelte"
   import NavletContent from "./NavletContent.svelte"
 
   // Shared by "+" (add) and "Choose" (fill an empty slot) so both show the same previews.

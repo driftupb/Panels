@@ -69,7 +69,7 @@
   }
 </script>
 
-<button data-workspace-preview-ignore class="icon" onpointerdown={startDrag}><IconArrowsOutCardinalRegular /></button>
+<button data-workspace-preview-ignore data-drag-handle={widget.id} aria-label="Move widget" class="icon" onpointerdown={startDrag}><IconArrowsOutCardinalRegular /></button>
 
 <style>
   .icon {

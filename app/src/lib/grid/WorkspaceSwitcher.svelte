@@ -8,12 +8,13 @@
   let previews = $state<Awaited<ReturnType<typeof captureWorkspacePreviews>>>(null)
   let loading = $state(false)
   let disposed = false
+  let captureUnsupported = false
   let capturedKey = ""
   let capturedAt = 0
 
   async function refreshPreviews(key: string) {
     const canvas = getCanvas()
-    if (!canvas || loading || holding || visible || disposed) return
+    if (!canvas || loading || holding || visible || disposed || captureUnsupported) return
     if (previews && capturedKey === key && Date.now() - capturedAt < 30_000) return
     loading = true
     try {
@@ -23,8 +24,10 @@
         capturedKey = key
         capturedAt = Date.now()
       }
-    } catch (error) {
-      console.warn("Unable to capture workspace previews:", error)
+    } catch {
+      // html2canvas does not understand every modern CSS colour function; the
+      // switcher still works with neutral tile placeholders, so stop retrying.
+      captureUnsupported = true
     } finally {
       if (!disposed) loading = false
     }

@@ -6,6 +6,7 @@
   import { getContext } from "svelte"
   import type { ExtendedWidgetGroup, Manager } from "../widgets.svelte"
   import WidgetContent from "../WidgetContent.svelte"
+  import { activeWorkspace } from "../workspace.svelte"
   const manager = getContext("manager") as Manager
 
   let {
@@ -13,6 +14,14 @@
     isPossible,
   }: { widget: ExtendedWidgetGroup; isPossible: boolean } = $props()
   let isSmall = $derived(widget.w == 1 && widget.h == 1)
+  // Only widgets in the active 12x6 workspace viewport are considered visible:
+  // off-workspace widgets pause their robot subscriptions and are removed from client.context.
+  let inActiveWorkspace = $derived(
+    activeWorkspace.column * 12 < widget.x + widget.w &&
+      activeWorkspace.column * 12 + 12 > widget.x &&
+      activeWorkspace.row * 6 < widget.y + widget.h &&
+      activeWorkspace.row * 6 + 6 > widget.y,
+  )
   // Half a gap per side; a side on a workspace or canvas edge (every 12 columns, every 6 rows) takes the other half.
   const pad = (edge: boolean) => (edge ? "var(--gap)" : "calc(var(--gap) / 2)")
   let padStyle = $derived(
@@ -23,6 +32,11 @@
 
 <div
   class="item"
+  data-widget-group={widget.id}
+  data-widget-x={widget.x}
+  data-widget-y={widget.y}
+  data-widget-w={widget.w}
+  data-widget-h={widget.h}
   class:transparent={widget.isMoving && !isPossible}
   style="{padStyle}--x:{widget.x};--y:{widget.y};--w:{widget.w};--h:{widget.h};--xOffset:{widget
     .offset.x}px;--yOffset:{widget.offset.y}px;--xMove:{widget.move
@@ -48,6 +62,7 @@
             {#if widget.widgets[index].widgetID != "" && manager.exists(widget.widgets[index].widgetID)}
               <WidgetContent
                 widgetID={widget.widgets[index].widgetID}
+                visible={inActiveWorkspace && index === widget.selected}
               />
             {:else}
               <WidgetChoose

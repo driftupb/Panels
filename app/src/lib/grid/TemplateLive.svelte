@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Template } from "$lib/types"
   import { setContext } from "svelte"
-  import { getComponent } from "$lib/widgets/registry"
+  import { getComponent } from "$lib/widgets/registry.svelte"
   import { activeWorkspace } from "./workspace.svelte"
   import WidgetContent from "./WidgetContent.svelte"
 

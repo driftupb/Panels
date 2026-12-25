@@ -1,17 +1,25 @@
 <script lang="ts">
-  import { getComponent } from "$lib/widgets/registry"
+  import { onDestroy } from "svelte"
+  import type { PanelsWidgetContext } from "@panels/sdk"
+  import { getComponent } from "$lib/widgets/registry.svelte"
+  import DynamicWidget from "$lib/host/DynamicWidget.svelte"
+  import { robotManager } from "$lib/robot/manager.svelte"
 
-  let {
-    widgetID,
-  }: {
-    widgetID: string
-  } = $props()
-
+  let { widgetID, visible = true }: { widgetID: string; visible?: boolean } = $props()
   const entry = $derived(getComponent(widgetID, "widget"))
+  const generation = $derived(robotManager.assetGeneration)
 </script>
 
 {#if entry}
-  <entry.component />
+  {#key `${widgetID}:${generation}`}
+    <DynamicWidget {entry} {visible} />
+  {/key}
 {:else}
-  <p>Unknown widget: {widgetID}</p>
+  <p class="notice warning">Unknown widget: {widgetID}</p>
 {/if}
+
+<style>
+  .notice {
+    margin: 0.5rem;
+  }
+</style>

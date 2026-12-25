@@ -1,22 +1,12 @@
 import { goto } from "$app/navigation"
-import { getComponent } from "$lib/widgets/registry"
-import { templates } from "$lib/widgets/registry"
-import type {
-  Template,
-  TemplateNavlet,
-  TemplateWidget,
-  TemplateWidgetGroup,
-} from "$lib/types"
+import { getComponent } from "$lib/widgets/registry.svelte"
+import type { Template, TemplateNavlet, TemplateWidget, TemplateWidgetGroup } from "$lib/types"
+import { loadLayoutPresets, saveLayoutPresets, layoutKey } from "./layout-storage"
+import { resetWorkspace } from "./workspace.svelte"
 
 export type ExtendedWidgetGroup = TemplateWidgetGroup & {
-  offset: {
-    x: number
-    y: number
-  }
-  move: {
-    x: number
-    y: number
-  }
+  offset: { x: number; y: number }
+  move: { x: number; y: number }
   selected: number
   isMoving: boolean
   id: string
@@ -40,39 +30,49 @@ export type ManagerData = {
   data: ExtendedTemplate[]
 }
 
-export type ExtendedTemplateEntry = Template & {
+function emptyTemplate(name = "Empty"): Template {
+  return { name, widgets: [], navlets: [] }
 }
 
 export class Manager {
   template: ManagerData = {
     selected: 0,
-    data: templates.map((template) => this.processTemplate(template)),
+    data: [],
   }
-  // Reactive: components read it in templates, so they must update when interactions are switched on.
   enableInteractions = $state(false)
+  robotId = $state<string | null>(null)
+  storageKey = "layout"
+  loading = false
+
+  private applyConstraints(group: ExtendedWidgetGroup): ExtendedWidgetGroup {
+    const components = group.widgets
+      .map((w) => getComponent(w.widgetID, "widget"))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c))
+    if (components.length === 0) return group
+    const minW = Math.max(1, ...components.map((c) => c.minW ?? 1))
+    const minH = Math.max(1, ...components.map((c) => c.minH ?? 1))
+    const maxW = Math.max(minW, Math.min(60, ...components.map((c) => c.maxW ?? 60)))
+    const maxH = Math.max(minH, Math.min(60, ...components.map((c) => c.maxH ?? 60)))
+    return { ...group, minW, minH, maxW, maxH }
+  }
+
+  updateGroupConstraints(groupId: string) {
+    const index = this.widgets.findIndex((w) => w.id === groupId)
+    if (index === -1) return
+    this.widgets[index] = this.applyConstraints(this.widgets[index])
+  }
 
   processTemplate(t: Template): ExtendedTemplate {
     return {
       name: t.name,
-      widgets: t.widgets.map((it) => {
-        return {
-          offset: {
-            x: 0,
-            y: 0,
-          },
-          move: {
-            x: 0,
-            y: 0,
-          },
+      widgets: t.widgets.map((it, groupIndex) =>
+        this.applyConstraints({
+          offset: { x: 0, y: 0 },
+          move: { x: 0, y: 0 },
           selected: 0,
           isMoving: false,
-          id: Math.random().toString(),
-          widgets: it.widgets.map((it) => {
-            return {
-              isMoving: false,
-              widgetID: it.widgetID,
-            }
-          }),
+          id: `${t.name}-${groupIndex}-${Math.random().toString(36).slice(2)}`,
+          widgets: it.widgets.map((w) => ({ isMoving: false, widgetID: w.widgetID })),
           x: it.x,
           y: it.y,
           w: it.w,
@@ -81,8 +81,8 @@ export class Manager {
           maxW: 60,
           minH: 1,
           maxH: 60,
-        }
-      }),
+        }),
+      ),
       navlets: t.navlets,
     }
   }
@@ -91,58 +91,76 @@ export class Manager {
     return {
       name: t.name,
       navlets: t.navlets,
-      widgets: t.widgets.map((group) => {
-        return {
-          x: group.x,
-          y: group.y,
-          w: group.w,
-          h: group.h,
-            widgets: group.widgets.map((w) => ({
-            widgetID: w.widgetID,
-          })),
-        }
-      }),
+      widgets: t.widgets.map((group) => ({
+        x: group.x,
+        y: group.y,
+        w: group.w,
+        h: group.h,
+        widgets: group.widgets.map((w) => ({ widgetID: w.widgetID })),
+      })),
     }
   }
+
   updateGridSize(section: HTMLElement, viewport?: HTMLElement) {
     const bounds = (viewport ?? section).getBoundingClientRect()
-    // On the interactive canvas, one viewport is 12 by 6 cells. The canvas
-    // itself is three viewports wide and two viewports tall.
     const columns = viewport ? 12 : this.MAX_GRID_WIDTH
     const rows = viewport ? 6 : this.MAX_GRID_HEIGHT
     this.WIDTH = bounds.width / columns
     this.HEIGHT = bounds.height / rows
   }
-  loadInteractive() {
+
+  loadRobot(robotId: string, templates: Template[]) {
+    this.loading = true
     this.MAX_GRID_WIDTH = 36
     this.MAX_GRID_HEIGHT = 12
-    const saved = localStorage.getItem("layout")
-    this.presets = saved ? JSON.parse(saved) : structuredClone(this.template)
-    const version = localStorage.getItem("canvas-layout-version")
-    if (saved && version !== "2" && version !== "3") {
-      for (const preset of this.presets.data) {
-        for (const widget of preset.widgets) {
-          widget.x = Math.min(36 - widget.w, widget.x + 12)
-          widget.y = Math.min(12 - widget.h, widget.y + 3)
-        }
+    this.robotId = robotId
+    this.storageKey = layoutKey(robotId)
+    const fallbackTemplates = templates.length > 0 ? templates : [emptyTemplate()]
+    const saved = loadLayoutPresets(robotId)
+    if (saved && saved.data.length > 0) {
+      // Rehydrate saved layouts with fresh runtime fields.
+      this.presets = {
+        selected: saved.selected,
+        data: saved.data.map((preset) => ({
+          name: preset.name,
+          navlets: Array.isArray(preset.navlets) ? preset.navlets : [],
+          widgets: (preset.widgets ?? []).map((group: any, i: number) =>
+            this.applyConstraints({
+              ...group,
+              id: group.id || `${preset.name}-${i}-${Math.random().toString(36).slice(2)}`,
+              offset: group.offset ?? { x: 0, y: 0 },
+              move: group.move ?? { x: 0, y: 0 },
+              selected: group.selected ?? 0,
+              isMoving: false,
+              minW: group.minW ?? 1,
+              maxW: group.maxW ?? 60,
+              minH: group.minH ?? 1,
+              maxH: group.maxH ?? 60,
+              widgets: (group.widgets ?? []).map((w: any) => ({ ...w, isMoving: false })),
+            }),
+          ),
+        })),
+      }
+    } else {
+      this.presets = {
+        selected: 0,
+        data: fallbackTemplates.map((t) => this.processTemplate(t)),
       }
     }
-    if (saved && version !== "3") {
-      for (const preset of this.presets.data) {
-        if (!preset.navlets.some((navlet) => navlet.navletID === "battery")) {
-          preset.navlets.splice(Math.min(1, preset.navlets.length), 0, { navletID: "battery" })
-        }
-      }
-    }
-    if (saved && version !== "3") {
-      localStorage.setItem("layout", JSON.stringify(this.presets))
-    }
-    localStorage.setItem("canvas-layout-version", "3")
-
-    this.enableInteractions = true
-
     this.widgets = [...this.presets.data[this.presets.selected].widgets]
     this.navlets = [...this.presets.data[this.presets.selected].navlets]
+    this.enableInteractions = true
+    this.loading = false
+    resetWorkspace()
+  }
+
+  clear() {
+    this.widgets = []
+    this.navlets = []
+    this.presets = { selected: 0, data: [] }
+    this.robotId = null
+    this.loading = false
+    resetWorkspace()
   }
 
   loadPreview(defaultTemplate: Template) {
@@ -153,7 +171,6 @@ export class Manager {
       data: [this.processTemplate(defaultTemplate)],
     }
     this.enableInteractions = false
-
     this.widgets = [...this.presets.data[this.presets.selected].widgets]
     this.navlets = [...this.presets.data[this.presets.selected].navlets]
   }
@@ -163,55 +180,44 @@ export class Manager {
     const processed = this.processTemplate(t)
     this.presets.data.push(processed)
     this.presets.selected = this.presets.data.length - 1
-
     this.widgets = [...this.presets.data[this.presets.selected].widgets]
     this.navlets = [...this.presets.data[this.presets.selected].navlets]
-
     this.save()
-
     goto("/")
   }
 
   replaceCurrentWith(t: Template) {
     if (!this.enableInteractions) return
     const processed = this.processTemplate(t)
-
     this.widgets = processed.widgets
     this.navlets = processed.navlets
-
     this.save()
   }
 
   deletePreset(index: number) {
     if (!this.enableInteractions) return
     if (this.presets.data.length <= 1) return
-
     this.presets.data.splice(index, 1)
-
-    if (this.presets.selected === index) {
-      this.presets.selected = 0
-    } else if (this.presets.selected > index) {
-      this.presets.selected -= 1
-    }
-
+    if (this.presets.selected === index) this.presets.selected = 0
+    else if (this.presets.selected > index) this.presets.selected -= 1
     this.widgets = [...this.presets.data[this.presets.selected].widgets]
     this.navlets = [...this.presets.data[this.presets.selected].navlets]
-
     this.save()
   }
 
   newPreset() {
     if (!this.enableInteractions) return
-    const preset = structuredClone(this.template.data[0])
+    const base = this.presets.data[0] ?? this.processTemplate(emptyTemplate())
+    const preset = JSON.parse(JSON.stringify(base)) as ExtendedTemplate
     preset.name = "Empty"
+    preset.widgets.forEach((group, index) => {
+      group.id = `Empty-${index}-${Math.random().toString(36).slice(2)}`
+    })
     this.presets.data.push(preset)
     this.presets.selected = this.presets.data.length - 1
-
     this.widgets = [...this.presets.data[this.presets.selected].widgets]
     this.navlets = [...this.presets.data[this.presets.selected].navlets]
-
     this.save()
-
     goto("/")
   }
 
@@ -226,29 +232,23 @@ export class Manager {
   }
 
   save() {
-    if (!this.enableInteractions) return
+    if (!this.enableInteractions || this.loading) return
     while (this.presets.data.length <= this.presets.selected) {
-      this.presets.data.push(this.template.data[0])
+      this.presets.data.push(this.processTemplate(emptyTemplate()))
     }
-
     this.presets.data[this.presets.selected].widgets = [...this.widgets]
     this.presets.data[this.presets.selected].navlets = [...this.navlets]
-
-    localStorage.setItem("layout", JSON.stringify(this.presets))
+    if (this.robotId) saveLayoutPresets(this.robotId, this.presets)
   }
 
   presets: ManagerData = $state(this.template)
-
   widgets: ExtendedWidgetGroup[] = $state([])
   navlets: TemplateNavlet[] = $state([])
-
   isEmpty = $derived(this.widgets.length == 0 && this.navlets.length == 0)
 
   addNavlet() {
     if (!this.enableInteractions) return
-    this.navlets.push({
-      navletID: "",
-    })
+    this.navlets.push({ navletID: "" })
     this.save()
   }
 
@@ -263,12 +263,10 @@ export class Manager {
     return getComponent(navletID, "navlet") != undefined
   }
 
-  possibleWidgets = $state(this.widgets)
+  possibleWidgets = $state<ExtendedWidgetGroup[]>([])
 
   isMoving = $derived.by(() => {
-    for (const w of this.widgets) {
-      if (w.isMoving) return true
-    }
+    for (const w of this.widgets) if (w.isMoving) return true
     if (this.placeStart != null) return true
     return false
   })
@@ -285,12 +283,7 @@ export class Manager {
   isValid = $state(true)
 
   isColliding(a: ExtendedWidgetGroup, b: ExtendedWidgetGroup): boolean {
-    return !(
-      a.x + a.w <= b.x ||
-      a.x >= b.x + b.w ||
-      a.y + a.h <= b.y ||
-      a.y >= b.y + b.h
-    )
+    return !(a.x + a.w <= b.x || a.x >= b.x + b.w || a.y + a.h <= b.y || a.y >= b.y + b.h)
   }
 
   removeWidget(id: string) {
@@ -299,14 +292,8 @@ export class Manager {
     this.save()
   }
 
-  getWidget(
-    x: number,
-    y: number,
-    widgets: ExtendedWidgetGroup[]
-  ): ExtendedWidgetGroup | undefined {
-    return widgets.find(
-      (w) => x >= w.x && x < w.x + w.w && y >= w.y && y < w.y + w.h
-    )
+  getWidget(x: number, y: number, widgets: ExtendedWidgetGroup[]) {
+    return widgets.find((w) => x >= w.x && x < w.x + w.w && y >= w.y && y < w.y + w.h)
   }
 
   placeStart: { x: number; y: number } | null = $state(null)
@@ -315,139 +302,79 @@ export class Manager {
 
   startPlace(x: number, y: number) {
     if (!this.enableInteractions) return
-    console.log("Start", x, y)
     this.placeStart = { x, y }
-    this.place = {
-      x,
-      y,
-      w: 1,
-      h: 1,
-    }
+    this.place = { x, y, w: 1, h: 1 }
     this.updatePlace(x, y)
   }
 
   updatePlace(uX: number, uY: number) {
-    if (!this.enableInteractions) return
-    if (this.placeStart == null) return
-    console.log("Update", uX, uY)
+    if (!this.enableInteractions || this.placeStart == null) return
     this.placeEnd = { x: uX, y: uY }
-
-    let startX = this.placeStart.x
-    let startY = this.placeStart.y
-    let endX = this.placeEnd.x
-    let endY = this.placeEnd.y
-
-    let w = Math.abs(endX - startX) + 1
-    let h = Math.abs(endY - startY) + 1
-
-    let x = Math.min(startX, endX)
-    let y = Math.min(startY, endY)
-
+    const w = Math.abs(uX - this.placeStart.x) + 1
+    const h = Math.abs(uY - this.placeStart.y) + 1
+    const x = Math.min(this.placeStart.x, uX)
+    const y = Math.min(this.placeStart.y, uY)
     this.place = { x, y, w, h }
+    const dummyWidget = this.dummyWidget(x, y, w, h)
+    this.possibleWidgets = this.resolveCollisions(dummyWidget, [dummyWidget, ...this.widgets])
+  }
 
-    const dummyWidget = {
-      offset: {
-        x: 0,
-        y: 0,
-      },
-      move: {
-        x: 0,
-        y: 0,
-      },
+  private dummyWidget(x: number, y: number, w: number, h: number): ExtendedWidgetGroup {
+    return {
+      offset: { x: 0, y: 0 },
+      move: { x: 0, y: 0 },
       selected: 0,
       isMoving: false,
       id: Math.random().toString(),
       widgets: [],
-      x: x,
-      y: y,
-      w: w,
-      h: h,
+      x,
+      y,
+      w,
+      h,
       minW: 1,
       maxW: 60,
       minH: 1,
       maxH: 60,
     }
-    this.possibleWidgets = this.resolveCollisions(dummyWidget, [
-      dummyWidget,
-      ...this.widgets,
-    ])
   }
+
   resetPlace() {
     if (!this.enableInteractions) return
     this.placeStart = null
     this.placeEnd = null
     this.place = null
   }
+
   endPlace(x: number, y: number) {
-    if (!this.enableInteractions) return
-    if (this.placeStart == null) return
-    console.log("End", x, y)
-
+    if (!this.enableInteractions || this.placeStart == null) return
     this.updatePlace(x, y)
-
     if (this.place == null) return
-
-    const dummyWidget = {
-      offset: {
-        x: 0,
-        y: 0,
-      },
-      move: {
-        x: 0,
-        y: 0,
-      },
-      selected: 0,
-      isMoving: false,
-      id: Math.random().toString(),
-      widgets: [],
-      x: this.place.x,
-      y: this.place.y,
-      w: this.place.w,
-      h: this.place.h,
-      minW: 1,
-      maxW: 60,
-      minH: 1,
-      maxH: 60,
-    }
-    this.widgets = this.resolveCollisions(dummyWidget, [
-      ...this.widgets,
-      dummyWidget,
-    ])
-
+    const dummyWidget = this.dummyWidget(this.place.x, this.place.y, this.place.w, this.place.h)
+    this.widgets = this.resolveCollisions(dummyWidget, [...this.widgets, dummyWidget])
     this.placeStart = null
     this.placeEnd = null
     this.place = null
     this.save()
   }
 
-  resolveCollisions(
-    moved: ExtendedWidgetGroup,
-    widgets: ExtendedWidgetGroup[]
-  ) {
+  resolveCollisions(moved: ExtendedWidgetGroup, widgets: ExtendedWidgetGroup[]) {
     const updated = widgets.map((w) => ({ ...w }))
     const queue = [moved]
-
     while (queue.length > 0) {
       const current = queue.pop()!
-
       for (const widget of updated) {
         if (widget.id === current.id) continue
         if (!this.isColliding(current, widget)) continue
-
         const directions = [
           { dx: widget.x, dy: current.y + current.h },
           { dx: current.x + current.w, dy: current.y },
           { dx: current.x - widget.w, dy: current.y },
           { dx: widget.x, dy: current.y - widget.h },
         ]
-
         let movedSuccessfully = false
         for (const dir of directions) {
           const trial = { ...widget, x: dir.dx, y: dir.dy }
-          if (
-            !this.isOutOfBounds(trial) &&
-            !this.willCollide(trial, updated, widget.id)
-          ) {
+          if (!this.isOutOfBounds(trial) && !this.willCollide(trial, updated, widget.id)) {
             widget.x = trial.x
             widget.y = trial.y
             queue.push(widget)
@@ -455,14 +382,12 @@ export class Manager {
             break
           }
         }
-
         if (!movedSuccessfully) {
           widget.y = current.y + current.h
           queue.push(widget)
         }
       }
     }
-
     if ([moved, ...updated].some((w) => this.isOutOfBounds(w))) {
       this.isValid = false
       return this.widgets
@@ -471,11 +396,7 @@ export class Manager {
     return updated
   }
 
-  willCollide(
-    test: ExtendedWidgetGroup,
-    widgets: ExtendedWidgetGroup[],
-    excludeId: string
-  ): boolean {
+  willCollide(test: ExtendedWidgetGroup, widgets: ExtendedWidgetGroup[], excludeId: string) {
     return widgets.some((w) => w.id !== excludeId && this.isColliding(test, w))
   }
 
@@ -507,43 +428,35 @@ export class Manager {
     this.widgets = this.moveWidget(id, this.widgets)
     this.save()
   }
+
   finishResizeWidget(id: string) {
     if (!this.enableInteractions) return
     this.widgets = this.resizeWidget(id, this.widgets)
     this.save()
   }
 
-  getWidgetById(
-    id: string,
-    widgets: ExtendedWidgetGroup[]
-  ): ExtendedWidgetGroup | undefined {
+  getWidgetById(id: string, widgets: ExtendedWidgetGroup[]) {
     return widgets.find((it) => it.id == id)
   }
 
-  moveWidget(
-    id: string,
-    widgets: ExtendedWidgetGroup[]
-  ): ExtendedWidgetGroup[] {
+  moveWidget(id: string, widgets: ExtendedWidgetGroup[]): ExtendedWidgetGroup[] {
     const widget = this.getWidgetById(id, widgets)
     if (widget == undefined) return this.widgets
     const dx = Math.round(widget.move.x / this.WIDTH)
     const dy = Math.round(widget.move.y / this.HEIGHT)
-
+    if (dx === 0 && dy === 0) return widgets.map((w) => ({ ...w, move: { x: 0, y: 0 } }))
     const updated = widgets.map((w) =>
-      w.id === id
-        ? { ...w, x: w.x + dx, y: w.y + dy, move: { x: 0, y: 0 } }
-        : { ...w }
+      w.id === id ? { ...w, x: w.x + dx, y: w.y + dy, move: { x: 0, y: 0 } } : { ...w },
     )
     const moved = updated.find((w) => w.id === id)!
     return this.resolveCollisions(moved, updated)
   }
 
-  resizeWidget(id: string, widgets: ExtendedWidgetGroup[]) {
+  resizeWidget(id: string, widgets: ExtendedWidgetGroup[]): ExtendedWidgetGroup[] {
     const widget = this.getWidgetById(id, widgets)
     if (widget == undefined) return this.widgets
     const dw = Math.round(widget.offset.x / this.WIDTH)
     const dh = Math.round(widget.offset.y / this.HEIGHT)
-
     const updated = widgets.map((w) =>
       w.id === id
         ? {
@@ -553,21 +466,14 @@ export class Manager {
             h: clamp(w.minH, w.h + dh, w.maxH),
             offset: { x: 0, y: 0 },
           }
-        : { ...w }
+        : { ...w },
     )
     const resized = updated.find((w) => w.id === id)!
     return this.resolveCollisions(resized, updated)
   }
-
-  constructor(defaultTemplate: Template | null = null) {
-    if (defaultTemplate == null) return
-    this.loadPreview(defaultTemplate)
-  }
 }
 
-export const manager = $state({
-  manager: new Manager(),
-})
+export const manager = $state({ manager: new Manager() })
 
 function clamp(min: number, value: number, max: number) {
   return Math.min(Math.max(min, value), max)

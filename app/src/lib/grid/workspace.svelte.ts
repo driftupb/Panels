@@ -1,6 +1,6 @@
 export type WorkspaceDirection = "up" | "down" | "left" | "right"
 
-export const activeWorkspace = $state({ column: 1, row: 0 })
+export const activeWorkspace = $state({ column: 0, row: 0 })
 
 const DURATION = 300 // ms
 
@@ -54,6 +54,12 @@ export function goToWorkspace(column: number, row: number, smooth = true) {
     frame = progress < 1 ? requestAnimationFrame(step) : null
   }
   frame = requestAnimationFrame(step)
+}
+
+export function resetWorkspace() {
+  activeWorkspace.column = 0
+  activeWorkspace.row = 0
+  if (viewport) viewport.scrollTo({ left: 0, top: 0, behavior: "instant" })
 }
 
 export function moveWorkspace(direction: WorkspaceDirection) {

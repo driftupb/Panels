@@ -3,7 +3,7 @@
   import Portal from "svelte-portal"
   import WidgetDrag from "./WidgetDrag.svelte"
   import WidgetResize from "./WidgetResize.svelte"
-  import { getComponent } from "$lib/widgets/registry"
+  import { getComponent } from "$lib/widgets/registry.svelte"
   import { getContext, tick } from "svelte"
   import WidgetAdd from "./WidgetAdd.svelte"
   import IconTrashRegular from "phosphor-icons-svelte/IconTrashRegular.svelte"
@@ -61,16 +61,22 @@
   function removeTab(index: number) {
     if (widget.widgets.length === 1) {
       widget.widgets[0] = { isMoving: false, widgetID: "" }
+      manager.updateGroupConstraints(widget.id)
+      manager.save()
       return
     }
     widget.widgets.splice(index, 1)
     if (widget.selected >= widget.widgets.length) widget.selected = widget.widgets.length - 1
+    manager.updateGroupConstraints(widget.id)
+    manager.save()
   }
 
   // Adds a tab holding the widget the user picked, and selects it.
   async function addWidget(widgetID: string) {
     widget.widgets.push({ isMoving: false, widgetID })
     widget.selected = widget.widgets.length - 1
+    manager.updateGroupConstraints(widget.id)
+    manager.save()
     await tick()
     const tab = document.querySelector<HTMLElement>(`[data-widget="${widget.id}"][data-index="${widget.selected}"]`)
     if (tab) scrollTabWithinGroup(tab)
@@ -187,6 +193,7 @@
     }
     if (isPossible || !manager.enableInteractions) return
     widget.selected = index
+    manager.save()
     scrollTabWithinGroup(element)
   }
 

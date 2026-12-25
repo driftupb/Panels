@@ -101,9 +101,7 @@ import TemplatesChoose from "./TemplatesChoose.svelte"
   })
 
   onMount(() => {
-    if (enableInteractions) {
-      manager.loadInteractive()
-    } else if (manager.widgets.length === 0 && manager.presets.data.length > 0) {
+    if (manager.widgets.length === 0 && manager.presets.data.length > 0) {
       manager.widgets = [...manager.presets.data[manager.presets.selected].widgets]
       manager.navlets = [...manager.presets.data[manager.presets.selected].navlets]
     }

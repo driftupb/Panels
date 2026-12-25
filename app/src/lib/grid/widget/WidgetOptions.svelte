@@ -15,10 +15,14 @@
     if (!hasSelected) return
     if (widget.widgets.length === 1) {
       widget.widgets[0] = { isMoving: false, widgetID: "" }
+      manager.updateGroupConstraints(widget.id)
+      manager.save()
       return
     }
     widget.widgets.splice(widget.selected, 1)
     if (widget.selected >= widget.widgets.length) widget.selected = widget.widgets.length - 1
+    manager.updateGroupConstraints(widget.id)
+    manager.save()
   }
 </script>
 
