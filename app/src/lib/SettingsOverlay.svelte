@@ -1,64 +1,48 @@
 <script lang="ts">
   import Portal from "svelte-portal"
-  import { friendlyError } from "$lib/friendly-error"
-  import Button from "$lib/ui/Button.svelte"
-  import ConfigFields from "$lib/ConfigFields.svelte"
-  import { getConfig, updateConfig, type FullConfig } from "$lib/config-api"
-  import { hardware, releaseArm } from "$lib/hardware.svelte"
-  import { rover } from "$lib/rover-control.svelte"
-  import { releaseGamepad } from "$lib/gamepad-control.svelte"
-  import { roverConnection } from "$lib/rover-connection.svelte"
   import { THEMES, theme, type ThemeId } from "$lib/theme.svelte"
+  import { globalSettings, LATENCY_MODES } from "$lib/global-settings.svelte"
+  import { robotSettings } from "$lib/robot/settings.svelte"
+  import { robotManager } from "$lib/robot/manager.svelte"
+  import { updates } from "$lib/update.svelte"
+  import type { SettingsField } from "@panels/sdk"
 
   let { show = false, onclose }: { show?: boolean; onclose?: () => void } = $props()
-  type Section = "general" | keyof FullConfig
-  let config: FullConfig | null = $state(null)
-  let active: Section = $state("general")
-  let error = $state("")
-  let saving = $state(false)
-  const devices: [keyof FullConfig, string][] = [["drive", "Motors"], ["kinova", "Kinova"], ["rtk", "RTK / NTRIP"], ["bms", "Battery (BMS)"], ["zed", "ZED"], ["oak", "OAK-D Cameras"], ["gamepad", "Gamepad"], ["system", "System"]]
-  const notes: Record<keyof FullConfig, string> = {
-    drive: "Ports: 0 = A, 1 = B. Power limit is 1–1000, not wheel speed.",
-    kinova: "Speeds in m/s and deg/s. Targets are in base-frame meters and degrees.",
-    rtk: "Corrections go to the GNSS receiver only, never to ZED.",
-    bms: "Read-only BLE telemetry. Only one central can hold the BMS, so close the JK vendor app first. Disabling it never affects motion.",
-    zed: "Mount values place the camera in the rover base (meters, degrees). Mark it configured only after measuring.",
-    oak: "Blank MXID finds cameras in sorted order. Enter full IDs to keep each camera in its slot after restarts.",
-    gamepad: "Standard Gamepad API button and axis indices.",
-    system: "Temperature thresholds in °C (warm < hot < critical). Sensors cross into a level at these values and raise a toast.",
-  }
-  const deviceLabel = $derived(devices.find(([key]) => key === active)?.[1] ?? "")
 
-  let loadToken = 0
-  function load() {
-    const token = ++loadToken
-    config = null
-    error = ""
-    getConfig()
-      .then(value => { if (token === loadToken) config = value })
-      .catch(e => { if (token === loadToken) error = e instanceof TypeError ? "Rover unreachable" : e instanceof Error ? e.message : friendlyError(e) })
-  }
-  $effect(() => {
-    if (!show) return
-    load()
-    return () => { loadToken++ }
-  })
-  async function save() {
-    if (!config || active === "general") return
-    saving = true
-    error = ""
-    try {
-      releaseArm()
-      rover.releaseJoystick()
-      releaseGamepad()
-      await updateConfig(config)
-      hardware.config = config
-      onclose?.()
-    } catch (e) { error = friendlyError(e) }
-    finally { saving = false }
-  }
+  let actionMessage = $state("")
+
   function handleKeydown(e: KeyboardEvent) {
     if (show && e.key === "Escape") onclose?.()
+  }
+
+  async function updateField(field: SettingsField, raw: string | boolean) {
+    let value: string | number | boolean
+    if (field.type === "boolean") value = Boolean(raw)
+    else if (field.type === "range" || field.type === "number") {
+      let num = Number(raw)
+      if (!Number.isFinite(num)) return
+      if (field.min !== undefined) num = Math.max(field.min, num)
+      if (field.max !== undefined) num = Math.min(field.max, num)
+      value = num
+    } else if (field.type === "select") {
+      const match = field.options?.find((o) => String(o.value) === String(raw))
+      value = match ? match.value : String(raw)
+    } else value = String(raw)
+    try {
+      await robotSettings.set(field.key, value)
+    } catch (error) {
+      actionMessage = error instanceof Error ? error.message : String(error)
+    }
+  }
+
+  async function runAction(field: SettingsField) {
+    try {
+      actionMessage = ""
+      await robotSettings.performAction(field.key)
+      actionMessage = `${field.label} completed`
+    } catch (error) {
+      actionMessage = error instanceof Error ? error.message : String(error)
+    }
   }
 </script>
 
@@ -67,206 +51,376 @@
 {#if show}
   <Portal>
     <div class="backdrop" role="presentation" onclick={() => onclose?.()}></div>
-    <div class="settings" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="settings" role="dialog" aria-modal="true" aria-label="Settings" data-testid="settings-overlay">
       <header>
         <h2>Settings</h2>
         <button class="close" onclick={() => onclose?.()} aria-label="Close settings">✕</button>
       </header>
-      <div class="layout">
-        <nav aria-label="Settings sections">
-          <button class:active={active === "general"} aria-current={active === "general" ? "page" : undefined} onclick={() => (active = "general")}>General</button>
-          <span class="group-label">Devices</span>
-          {#each devices as [key, label]}
-            <button class:active={active === key} aria-current={active === key ? "page" : undefined} onclick={() => (active = key)}>{label}</button>
-          {/each}
-        </nav>
+      <div class="body">
+        <section>
+          <h3>App updates</h3>
+          <div class="update-row">
+            <span>Generic Panels {typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : ""}</span>
+            <div class="update-actions">
+              <button
+                type="button"
+                class="chip"
+                data-testid="check-updates"
+                disabled={updates.status === "checking" || updates.status === "downloading"}
+                onclick={() => updates.check()}
+              >
+                {updates.status === "checking" ? "Checking…" : "Check for updates"}
+              </button>
+              {#if updates.status === "available"}
+                <button
+                  type="button"
+                  class="chip active"
+                  data-testid="install-update"
+                  onclick={() => updates.install()}
+                >
+                  Install {updates.version}
+                </button>
+              {/if}
+            </div>
+          </div>
+          {#if updates.message}
+            <p class="notice" class:error={updates.status === "error"} data-testid="update-message">
+              {updates.message}{#if updates.status === "downloading"} {Math.round(updates.progress * 100)}%{/if}
+            </p>
+          {/if}
+        </section>
 
-        <main>
-          {#if active === "general"}
-            <section class="panel">
-              <h3>Theme</h3>
-              <p class="note">Changes the colours across the whole app. Status colours and layout stay the same. Saved on this device.</p>
-              <div class="themes" role="group" aria-label="Themes">
-                {#each THEMES as t}
-                  <button class="theme" class:selected={theme.current === t.id} aria-pressed={theme.current === t.id} onclick={() => theme.apply(t.id as ThemeId)}>
-                    <span class="swatch" data-theme={t.id} aria-hidden="true">
-                      <span class="sw-bg">
-                        <span class="sw-bar"></span>
-                        <span class="sw-card">
-                          <i></i><i></i>
-                        </span>
-                        <span class="sw-dots"><b></b><b></b></span>
-                      </span>
-                    </span>
-                    <span class="theme-name">{t.name}</span>
-                    <span class="theme-note">{t.note}</span>
-                  </button>
+        <section>
+          <h3>Theme</h3>
+          <div class="themes">
+            {#each THEMES as t}
+              <button
+                type="button"
+                class="chip"
+                class:active={theme.current === t.id}
+                data-testid="theme-{t.id}"
+                onclick={() => globalSettings.setTheme(t.id as ThemeId)}
+              >
+                {t.name}
+              </button>
+            {/each}
+          </div>
+        </section>
+
+        <section>
+          <h3>Latency / Edge Bandwidth Mode</h3>
+          <div class="themes">
+            {#each LATENCY_MODES as mode}
+              <button
+                type="button"
+                class="chip"
+                class:active={globalSettings.latencyMode === mode.id}
+                title={mode.note}
+                data-testid="latency-{mode.id}"
+                onclick={() => globalSettings.setLatencyMode(mode.id)}
+              >
+                {mode.name}
+              </button>
+            {/each}
+          </div>
+          <div class="overrides">
+            <label>
+              <span>Max telemetry Hz override</span>
+              <input
+                type="number"
+                min="1"
+                max="60"
+                step="1"
+                data-testid="override-max-hz"
+                value={globalSettings.maxTelemetryHz ?? ""}
+                placeholder="robot default"
+                onchange={(e) => {
+                  const value = Number((e.currentTarget as HTMLInputElement).value)
+                  globalSettings.setMaxTelemetryHz(value > 0 ? value : undefined)
+                }}
+              />
+            </label>
+            <label>
+              <span>Stream quality</span>
+              <select
+                data-testid="override-stream-quality"
+                value={globalSettings.streamQuality ?? ""}
+                onchange={(e) => {
+                  const v = (e.currentTarget as HTMLSelectElement).value
+                  globalSettings.setStreamQuality(
+                    v === "low" || v === "medium" || v === "high" ? v : undefined,
+                  )
+                }}
+              >
+                <option value="">robot default</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="robot-settings">
+          <h3>
+            Robot settings
+            {#if robotManager.activeProfile}<small>· {robotManager.activeProfile.name}</small>{/if}
+          </h3>
+          {#if !robotManager.ready}
+            <p class="notice">Connect to a robot to edit its settings.</p>
+          {:else if !robotSettings.schema}
+            <p class="notice">This robot does not expose a settings schema.</p>
+          {:else}
+            {#each robotSettings.schema.sections as section (section.id)}
+              <div class="schema-section" data-section={section.id}>
+                <h4>{section.title}</h4>
+                {#if section.description}<p class="section-desc">{section.description}</p>{/if}
+                {#each section.fields as field (field.key)}
+                  <div class="field" data-field={field.key}>
+                    <label for={`setting-${field.key}`}>{field.label}</label>
+                    {#if field.type === "boolean"}
+                      <input
+                        id={`setting-${field.key}`}
+                        type="checkbox"
+                        data-testid="setting-{field.key}"
+                        checked={Boolean(robotSettings.get(field.key) ?? field.default)}
+                        disabled={robotManager.offline}
+                        onchange={(e) => updateField(field, (e.currentTarget as HTMLInputElement).checked)}
+                      />
+                    {:else if field.type === "range"}
+                      <div class="range-row">
+                        <input
+                          id={`setting-${field.key}`}
+                          type="range"
+                          data-testid="setting-{field.key}"
+                          min={field.min ?? 0}
+                          max={field.max ?? 100}
+                          step={field.step ?? 1}
+                          value={Number(robotSettings.get(field.key) ?? field.default ?? field.min ?? 0)}
+                          disabled={robotManager.offline}
+                          onchange={(e) => updateField(field, (e.currentTarget as HTMLInputElement).value)}
+                        />
+                        <output>{String(robotSettings.get(field.key) ?? field.default ?? "")}</output>
+                      </div>
+                    {:else if field.type === "number"}
+                      <input
+                        id={`setting-${field.key}`}
+                        type="number"
+                        data-testid="setting-{field.key}"
+                        min={field.min}
+                        max={field.max}
+                        step={field.step ?? 1}
+                        value={Number(robotSettings.get(field.key) ?? field.default ?? 0)}
+                        disabled={robotManager.offline}
+                        onchange={(e) => updateField(field, (e.currentTarget as HTMLInputElement).value)}
+                      />
+                    {:else if field.type === "select"}
+                      <select
+                        id={`setting-${field.key}`}
+                        data-testid="setting-{field.key}"
+                        value={String(robotSettings.get(field.key) ?? field.default ?? "")}
+                        disabled={robotManager.offline}
+                        onchange={(e) => updateField(field, (e.currentTarget as HTMLSelectElement).value)}
+                      >
+                        {#each field.options ?? [] as option}
+                          <option value={String(option.value)}>{option.label}</option>
+                        {/each}
+                      </select>
+                    {:else if field.type === "string"}
+                      <input
+                        id={`setting-${field.key}`}
+                        type="text"
+                        data-testid="setting-{field.key}"
+                        value={String(robotSettings.get(field.key) ?? field.default ?? "")}
+                        placeholder={field.placeholder}
+                        disabled={robotManager.offline}
+                        onchange={(e) => updateField(field, (e.currentTarget as HTMLInputElement).value)}
+                      />
+                    {:else if field.type === "action"}
+                      <button
+                        type="button"
+                        class="chip"
+                        data-testid="setting-{field.key}"
+                        disabled={robotManager.offline || robotSettings.saving === field.key}
+                        onclick={() => runAction(field)}
+                      >
+                        {robotSettings.saving === field.key ? "Running…" : field.label}
+                      </button>
+                    {/if}
+                    {#if field.description}<small class="field-desc">{field.description}</small>{/if}
+                  </div>
                 {/each}
               </div>
-            </section>
-          {:else}
-            <section class="panel">
-              <h3>{deviceLabel}</h3>
-              {#if error}
-                <p role="alert">Could not load configuration: {error}. Check the rover connection, then retry.</p>
-                <div><Button onclick={load}>Retry</Button></div>
-              {/if}
-              {#if config}
-                <p class="note">{notes[active]}</p>
-                <ConfigFields value={config[active]} />
-                <footer><Button onclick={() => onclose?.()}>Cancel</Button><Button onclick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</Button></footer>
-              {:else if !error && roverConnection.state === "online"}<p role="status">Loading configuration…</p>
-              {:else if !error}<p role="status">The rover is offline. Connect to it to view and change these settings.</p>{/if}
-            </section>
+            {/each}
+            {#if actionMessage}<p class="notice" data-testid="settings-message">{actionMessage}</p>{/if}
           {/if}
-        </main>
+        </section>
       </div>
     </div>
   </Portal>
 {/if}
 
 <style>
-  /* A modal over the workspace, not a page: the backdrop dims the grid and a click outside closes it. */
   .backdrop {
     position: fixed;
     inset: 0;
-    z-index: 1100;
     background: rgba(0, 0, 0, 0.55);
+    z-index: 1000;
   }
   .settings {
     position: fixed;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    z-index: 1101;
+    width: min(560px, calc(100vw - 32px));
+    max-height: min(86vh, 760px);
+    overflow: auto;
+    background: var(--bgMedium);
+    border: 1px solid var(--borderStrong);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    z-index: 1001;
     display: flex;
     flex-direction: column;
-    width: min(880px, calc(100vw - 32px));
-    height: min(620px, calc(100vh - 32px));
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--bgDark);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-    color: var(--text);
+    gap: 0.85rem;
   }
   header {
     display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.82rem;
+    color: var(--textMuted);
+  }
+  h3 small {
+    font-weight: 400;
+  }
+  h4 {
+    margin: 0 0 0.35rem;
+    font-size: 0.85rem;
+  }
+  .close {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .themes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .chip {
+    padding: 0.35rem 0.65rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--border);
+    background: var(--surfaceRaised);
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.78rem;
+  }
+  .chip.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .chip:hover:not(:disabled) {
+    border-color: var(--borderStrong);
+  }
+  .update-row {
+    display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    min-height: 3.25rem;
-    padding: 0 1rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--bgMedium);
-  }
-  h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
-  .close {
-    all: unset;
-    cursor: pointer;
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    border-radius: 0.35rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.78rem;
     color: var(--textMuted);
   }
-  .close:hover { color: var(--text); background: var(--bgLight); }
-  .close:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); }
-  nav {
+  .update-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .overrides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+  }
+  .overrides label {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
-    padding: 0.75rem;
-    overflow-y: auto;
-    border-right: 1px solid var(--border);
-    background: var(--bgMedium);
-  }
-  nav button {
-    all: unset;
-    box-sizing: border-box;
-    position: relative;
-    padding: 0.5rem 0.7rem 0.5rem 1.05rem;
-    border-radius: 0.4rem;
+    gap: 0.25rem;
+    font-size: 0.72rem;
     color: var(--textMuted);
-    font-size: 0.9rem;
-    cursor: pointer;
   }
-  nav button:hover { color: var(--text); background: var(--bgLight); }
-  /* Selected is marked by weight, colour and a small accent dot, not by a filled box. */
-  nav button.active { color: var(--text); font-weight: 600; }
-  nav button.active::before {
-    content: "";
-    position: absolute;
-    left: 0.4rem;
-    top: 50%;
-    width: 0.35rem;
-    height: 0.35rem;
-    margin-top: -0.175rem;
-    border-radius: 50%;
-    background: var(--primary);
+  input,
+  select {
+    padding: 0.4rem 0.55rem;
+    border-radius: 0.4rem;
+    border: 1px solid var(--border);
+    background: var(--bgDark);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.8rem;
   }
-  nav button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .group-label {
-    margin: 0.9rem 0.7rem 0.3rem;
+  .robot-settings {
+    border-top: 1px solid var(--border);
+    padding-top: 0.8rem;
+  }
+  .schema-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 0.8rem;
+  }
+  .section-desc,
+  .field-desc {
     font-size: 0.7rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--textSubtle);
   }
-  main { min-width: 0; min-height: 0; overflow-y: auto; }
-  .panel { max-width: 880px; padding: 1.25rem 1.5rem 2rem; display: flex; flex-direction: column; gap: 0.9rem; }
-  h3 { margin: 0; font-size: 1.1rem; font-weight: 600; }
-  .note { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--textMuted); }
-  [role="alert"] { margin: 0; font-size: 0.85rem; color: var(--danger); }
-  footer { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
-
-  /* Each card paints its own theme: the data-theme attribute on the swatch sets the variables for its children. */
-  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
-  .theme {
-    all: unset;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    padding: 0.55rem;
-    border: 1px solid var(--border);
-    border-radius: 0.6rem;
-    background: var(--bgMedium);
-    cursor: pointer;
+  .field {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.2fr);
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    font-size: 0.8rem;
   }
-  .theme:hover { border-color: var(--borderStrong); }
-  .theme.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
-  .theme:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-  .theme-name { font-size: 0.9rem; font-weight: 600; color: var(--text); }
-  .theme-note { font-size: 0.75rem; color: var(--textMuted); }
-  .swatch { display: block; border-radius: 0.4rem; overflow: hidden; border: 1px solid var(--border); }
-  .sw-bg { position: relative; display: block; height: 84px; background: var(--bgDark); }
-  .sw-bar { position: absolute; left: 0; right: 0; top: 0; height: 14px; background: var(--bgMedium); }
-  .sw-card {
-    position: absolute;
-    left: 10px;
-    right: 34px;
-    top: 26px;
-    bottom: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 7px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    background: var(--surfaceRaised);
+  .field label {
+    color: var(--textMuted);
   }
-  .sw-card i { display: block; height: 4px; border-radius: 2px; background: var(--textMuted); }
-  .sw-card i:first-child { width: 60%; background: var(--text); }
-  .sw-card i:last-child { width: 36%; }
-  .sw-dots { position: absolute; right: 8px; top: 26px; display: flex; flex-direction: column; gap: 6px; }
-  .sw-dots b { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); }
-  .sw-dots b:last-child { background: var(--accent); }
-
-  @media (max-width: 640px) {
-    .layout { grid-template-columns: minmax(120px, 150px) minmax(0, 1fr); }
-    .panel { padding: 1rem; }
+  .field-desc {
+    grid-column: 1 / -1;
+  }
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .range-row input {
+    flex: 1;
+  }
+  .range-row output {
+    font-family: monospace;
+    font-size: 0.78rem;
+    min-width: 2.5rem;
+    text-align: right;
+  }
+  input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    justify-self: start;
   }
 </style>

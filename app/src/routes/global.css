@@ -283,3 +283,18 @@ select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   accent-color: var(--primary);
   vertical-align: middle;
 }
+
+/* Kebab/aliased theme tokens for robot widgets (in addition to the base palette names). */
+:root,
+[data-theme] {
+  --bg: var(--bgDark);
+  --bg-0: var(--bgDark);
+  --bg-1: var(--bgMedium);
+  --bg-2: var(--bgLight);
+  --surface: var(--surfaceRaised);
+  --text-1: var(--text);
+  --text-2: var(--textMuted);
+  --text-3: var(--textSubtle);
+  --border-color: var(--border);
+  --border-strong: var(--borderStrong);
+}
