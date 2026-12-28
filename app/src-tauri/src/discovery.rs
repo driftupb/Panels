@@ -663,6 +663,7 @@ mod tests {
             "transport": "http",
             "protocolVersion": 1,
             "assetsVersion": "v1",
+            "edition": "Rover Edition",
             "auth": {"mode": "none"},
             "capabilities": {"ws": true, "batch": true, "settings": true, "declarativeOnly": false},
             "limits": {"maxConcurrentRequests": 6, "maxTelemetryHz": 60},

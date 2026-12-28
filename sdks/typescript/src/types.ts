@@ -21,6 +21,7 @@ export interface RobotLimits {
 export interface RobotInfo {
   id: string
   name: string
+  edition: string
   icon?: string
   description?: string
   transport: string

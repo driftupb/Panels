@@ -184,6 +184,7 @@ impl fmt::Write for JsonWriter<'_> {
 pub struct InfoConfig<'a> {
     pub id: &'a str,
     pub name: &'a str,
+    pub edition: &'a str,
     pub icon: Option<&'a str>,
     pub description: Option<&'a str>,
     pub transport: &'a str,
@@ -199,10 +200,11 @@ pub struct InfoConfig<'a> {
 }
 
 impl<'a> InfoConfig<'a> {
-    pub const fn new(id: &'a str, name: &'a str, assets_version: &'a str) -> Self {
+    pub const fn new(id: &'a str, name: &'a str, edition: &'a str, assets_version: &'a str) -> Self {
         Self {
             id,
             name,
+            edition,
             icon: None,
             description: None,
             transport: "http",
@@ -237,6 +239,8 @@ impl<'a> InfoConfig<'a> {
         w.uint_field("protocolVersion", self.protocol_version)?;
         w.byte(b',')?;
         w.str_field("assetsVersion", self.assets_version)?;
+        w.byte(b',')?;
+        w.str_field("edition", self.edition)?;
         w.byte(b',')?;
         w.key("auth")?;
         w.byte(b'{')?;
@@ -318,6 +322,8 @@ pub fn write_beacon(
     w.uint_field("protocolVersion", info.protocol_version)?;
     w.byte(b',')?;
     w.str_field("assetsVersion", info.assets_version)?;
+    w.byte(b',')?;
+    w.str_field("edition", info.edition)?;
     w.byte(b',')?;
     w.key("auth")?;
     w.byte(b'{')?;

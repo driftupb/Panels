@@ -6,6 +6,7 @@ import { startPanelsNodeServer } from "../src/node-server"
 const baseInfo = {
   id: "sdk-robot",
   name: "SDK Robot",
+  edition: "SDK Edition",
   icon: "/panels/v1/assets/icon.svg",
   transport: "http",
   protocolVersion: 1,

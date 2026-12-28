@@ -68,6 +68,7 @@ pub fn build_packet(robot: &PanelsRobot, port: u16, host: Option<&str>, path: Op
         .get("assetsVersion")
         .and_then(|v| v.as_str())
         .unwrap_or("v1");
+    let edition = info.get("edition").and_then(|v| v.as_str()).unwrap_or("");
     let auth_mode = info
         .pointer("/auth/mode")
         .and_then(|v| v.as_str())
@@ -75,6 +76,7 @@ pub fn build_packet(robot: &PanelsRobot, port: u16, host: Option<&str>, path: Op
     let config = InfoConfig {
         id,
         name,
+        edition,
         icon,
         description,
         transport,

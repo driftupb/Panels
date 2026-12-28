@@ -217,7 +217,7 @@ class PanelsClientTests(unittest.TestCase):
 
     def test_key_auth_and_account_login_reauth(self):
         key_fixture = FixtureServer(
-            info=make_info("key-robot", "Key", auth_mode="key"),
+            info=make_info("key-robot", "Key", edition="Key Edition", auth_mode="key"),
             auth={"key": "secret"},
         )
         try:
@@ -236,7 +236,7 @@ class PanelsClientTests(unittest.TestCase):
             key_fixture.close()
 
         account_fixture = FixtureServer(
-            info=make_info("account-robot", "Account", auth_mode="account"),
+            info=make_info("account-robot", "Account", edition="Account Edition", auth_mode="account"),
             auth={"username": "admin", "password": "secret", "tokenTtlMs": 60000},
         )
         try:
@@ -315,6 +315,7 @@ class PanelsClientTests(unittest.TestCase):
         robot_info = make_info(
             "mcu-robot",
             "MCU",
+            edition="MCU Edition",
             ws=False,
             batch=False,
             declarative_only=True,
@@ -354,6 +355,7 @@ class PanelsClientTests(unittest.TestCase):
         robot_info = make_info(
             "mcu-robot",
             "MCU",
+            edition="MCU Edition",
             ws=False,
             batch=True,
             declarative_only=False,

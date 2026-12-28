@@ -113,6 +113,7 @@ void setup()
     memset(&device, 0, sizeof(device));
     device.info.id = "pico-robot-01";
     device.info.name = "Pico Robot";
+    device.info.edition = "Pico Edition";
     device.info.icon = "/panels/v1/assets/icon.svg";
     device.info.description = "Arduino embedded robot";
     device.info.assets_version = "v1";

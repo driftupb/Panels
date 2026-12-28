@@ -139,6 +139,7 @@ class RobotCoreTests(unittest.TestCase):
             info=make_info(
                 "mcu",
                 "MCU",
+                edition="MCU Edition",
                 auth_mode="none",
                 ws=False,
                 batch=False,
@@ -162,7 +163,7 @@ class RobotCoreTests(unittest.TestCase):
 
     def test_key_and_account_auth(self):
         key_robot = make_robot(
-            info=make_info("key-robot", "Key", auth_mode="key"),
+            info=make_info("key-robot", "Key", edition="Key Edition", auth_mode="key"),
             auth={"key": "secret"},
         )
         self.assertEqual(key_robot.handle_request("GET", "/panels/v1/manifest").status, 401)
@@ -173,7 +174,7 @@ class RobotCoreTests(unittest.TestCase):
         self.assertEqual(key_robot.stats["authFailures"], 1)
 
         account = make_robot(
-            info=make_info("account-robot", "Account", auth_mode="account"),
+            info=make_info("account-robot", "Account", edition="Account Edition", auth_mode="account"),
             auth={"username": "admin", "password": "pw", "tokenTtlMs": 60000},
         )
         res = account.handle_request("POST", "/panels/v1/auth/login", body={"username": "admin", "password": "bad"})
@@ -193,7 +194,7 @@ class RobotCoreTests(unittest.TestCase):
 
     def test_ws_session_auth_context_and_events(self):
         robot = make_robot(
-            info=make_info("ws-robot", "WS", auth_mode="key"),
+            info=make_info("ws-robot", "WS", edition="WS Edition", auth_mode="key"),
             auth={"key": "ws-key"},
         )
         sent = []
@@ -315,7 +316,7 @@ class AsgiAdapterTests(unittest.TestCase):
 
     def test_asgi_websocket_auth_subscribe_and_event_push(self):
         robot = make_robot(
-            info=make_info("ws-asgi", "WS ASGI", auth_mode="key"),
+            info=make_info("ws-asgi", "WS ASGI", edition="ASGI Edition", auth_mode="key"),
             auth={"key": "ws-secret"},
         )
         app = asgi_app(robot)

@@ -19,6 +19,7 @@ const MAX_CONCURRENT = 2
 
 const ROBOT_ID = "mcu-robot"
 const ROBOT_NAME = "Pico Sensor Node"
+const ROBOT_EDITION = process.env.ROBOT_EDITION || "MCU Edition"
 
 let tick = 0
 const state = {
@@ -64,6 +65,7 @@ function info() {
   return {
     id: ROBOT_ID,
     name: ROBOT_NAME,
+    edition: ROBOT_EDITION,
     icon: "/panels/v1/assets/icon.svg",
     description: "Simulated RP2040-W sensor node (zero-JS declarative UI)",
     transport: "http",

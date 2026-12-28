@@ -16,6 +16,7 @@ import {
 const info = {
   id: "robot-01",
   name: "Rover Alpha",
+  edition: "Rover Edition",
   icon: "/panels/v1/assets/icon.svg",
   transport: "http",
   protocolVersion: 1,
@@ -40,6 +41,14 @@ describe("protocol schema validation", () => {
     expect(res.errors.join(" ")).toContain("auth.mode")
     expect(res.errors.join(" ")).toContain("maxConcurrentRequests")
     expect(() => assertValidInfo({})).toThrow(ProtocolValidationError)
+  })
+
+  it("requires a non-empty robot edition", () => {
+    const { edition: _edition, ...missing } = info
+    expect(validateInfo(missing).errors).toContain("edition must be a non-empty string")
+    expect(validateInfo({ ...info, edition: "" }).valid).toBe(false)
+    expect(validateInfo({ ...info, edition: "   " }).valid).toBe(false)
+    expect(() => assertValidInfo(missing)).toThrow(ProtocolValidationError)
   })
 
   it("validates manifests with custom and declarative components", () => {

@@ -241,6 +241,14 @@ pub fn validate_info(input: &Value) -> Result<(), Vec<String>> {
     if !non_empty_str(input.get("name")) {
         errors.push("name must be a non-empty string".into());
     }
+    if input
+        .get("edition")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
+    {
+        errors.push("edition must be a non-empty string".into());
+    }
     if let Some(icon) = input.get("icon") {
         if !icon.is_string() {
             errors.push("icon must be a string".into());

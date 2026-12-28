@@ -21,6 +21,7 @@ const ASSETS_BASE_URL = process.env.EXTERNAL_ASSETS_BASE_URL || undefined
 
 const ROBOT_ID = process.env.ROBOT_ID || "demo-robot"
 const ROBOT_NAME = process.env.ROBOT_NAME || "Rover Alpha"
+const ROBOT_EDITION = process.env.ROBOT_EDITION || "Demo Edition"
 
 let versionNumber = 1
 const assetVersion = () => `v${versionNumber}`
@@ -246,6 +247,7 @@ function info() {
   return {
     id: ROBOT_ID,
     name: ROBOT_NAME,
+    edition: ROBOT_EDITION,
     icon: "/panels/v1/assets/icon.svg",
     description: "Reference HTTP+WS robot with Svelte and React widgets",
     transport: "http",

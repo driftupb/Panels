@@ -13,14 +13,14 @@
   import { ui } from "$lib/ui.svelte"
   import { robotManager } from "$lib/robot/manager.svelte"
   import type { Manager } from "$lib/grid/widgets.svelte"
+  import Panels from "$lib/Panels.svelte"
 
   let { manager }: { manager: Manager } = $props()
 </script>
 
 <nav class="topbar" aria-label="Panels top bar">
   <div class="brand">
-    <span class="logo" aria-hidden="true">◆</span>
-    <strong>Panels</strong>
+    <Panels edition={robotManager.info?.edition} />
   </div>
 
   <button
@@ -183,10 +183,7 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0 0.25rem;
-  }
-  .logo {
-    color: var(--primary);
-    font-size: 1rem;
+    color: var(--text);
   }
   .robot-switcher {
     display: flex;

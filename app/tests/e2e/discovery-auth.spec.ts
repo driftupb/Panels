@@ -50,6 +50,9 @@ test.afterAll(async () => {
 
 test("discovers robots via UDP beacons, shows online/offline transitions, and reconnects", async ({ page }) => {
   await openHome(page)
+  const logo = page.getByTestId("panels-logo")
+  await expect(logo).toHaveAttribute("data-edition", "")
+  await expect(logo.locator("text")).toHaveCount(0)
   await expect(page.getByTestId("robot-row-demo-robot")).toBeVisible()
   await expect(page.getByTestId("robot-row-mcu-robot")).toBeVisible()
   await expect(page.getByTestId("robot-status-demo-robot")).toHaveAttribute("data-online", "true")
@@ -92,6 +95,8 @@ test("manual address auto-detection connects, saves profile, and renders the das
   await page.getByTestId("manual-connect").click()
   await expect(page.getByTestId("robot-switcher")).toContainText("Rover Alpha", { timeout: 12000 })
   await expect(page.getByTestId("robot-switcher")).toContainText("online")
+  await expect(page.getByTestId("panels-logo")).toHaveAttribute("data-edition", "Demo Edition")
+  await expect(page.getByTestId("panels-logo")).toContainText("Demo Edition")
   await expect(page.getByTestId("robot-switcher").locator("img.robot-icon")).toBeVisible()
   await expect(page.locator('[data-widget="demo-svelte"]')).toBeVisible()
   await expect(page.locator('[data-widget="demo-react"]')).toBeVisible()

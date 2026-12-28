@@ -11,6 +11,7 @@
   import { manager } from "$lib/grid/widgets.svelte"
   import { robotManager } from "$lib/robot/manager.svelte"
   import { ui } from "$lib/ui.svelte"
+  import Panels from "$lib/Panels.svelte"
 
   const ready = $derived(robotManager.ready)
 </script>
@@ -25,8 +26,7 @@
   <section class="landing">
     <header class="landing-header">
       <div class="brand">
-        <span class="logo" aria-hidden="true">◆</span>
-        <strong>Generic Panels</strong>
+        <Panels />
       </div>
       <div class="landing-actions">
         <button
@@ -107,10 +107,7 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-  }
-  .logo {
-    color: var(--primary);
-    font-size: 1.1rem;
+    color: var(--text);
   }
   .icon-btn {
     display: grid;

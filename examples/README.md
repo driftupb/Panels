@@ -12,7 +12,7 @@ node examples/demo-robot/server.mjs       # http://127.0.0.1:4101
 ```
 
 Built on `@panels/sdk/server/node`. Environment overrides: `PORT` (4101), `HOST`, `ROBOT_ID`
-(`demo-robot`), `ROBOT_NAME`, `AUTH_MODE` (`none` | `key` | `account`), `PANELS_KEY`,
+(`demo-robot`), `ROBOT_NAME`, `ROBOT_EDITION` (`Demo Edition`), `AUTH_MODE` (`none` | `key` | `account`), `PANELS_KEY`,
 `PANELS_USER`, `PANELS_PASS`, `BROADCAST=0` (disables UDP beacons), `DISCOVERY_PORT` (47777),
 `EXTERNAL_ASSETS_BASE_URL`.
 
@@ -29,7 +29,7 @@ node examples/mcu-robot/server.mjs       # http://127.0.0.1:4102
 ```
 
 Built on the same TS server SDK. Advertises `ws: false`, `batch: false`,
-`maxConcurrentRequests: 2`, `maxTelemetryHz: 5`, zero-JS declarative widgets (`telemetry`,
+`maxConcurrentRequests: 2`, `maxTelemetryHz: 5`, `ROBOT_EDITION` (`MCU Edition`), zero-JS declarative widgets (`telemetry`,
 `plot`, `controls`, `joystick`) and navlet (`badge`). Supports `GET /panels/v1/poll?topics=...`,
 `POST /panels/v1/publish`, settings PATCH, ETag assets and `GET /panels/v1/_test/stats`.
 `EXTERNAL_ASSETS_BASE_URL` exercises the manifest `assetsBaseUrl` path.

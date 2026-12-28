@@ -95,6 +95,7 @@ fn mdns_response_advertises_panels_service_records() {
     }
     assert_eq!(txt.get("id").map(String::as_str), Some("fixture-robot"));
     assert_eq!(txt.get("name").map(String::as_str), Some("Fixture Robot"));
+    assert_eq!(txt.get("edition").map(String::as_str), Some("Fixture Edition"));
     assert_eq!(txt.get("assetsVersion").map(String::as_str), Some("fixture-1"));
     assert_eq!(txt.get("auth").map(String::as_str), Some("none"));
     assert_eq!(txt.get("protocolVersion").map(String::as_str), Some("1"));

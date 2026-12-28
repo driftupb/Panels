@@ -184,6 +184,7 @@ export function buildBeacon(info: RobotInfo, options: BeaconOptions): Record<str
     transport: info.transport,
     protocolVersion: info.protocolVersion,
     assetsVersion: info.assetsVersion,
+    edition: info.edition,
     auth: { mode: info.auth.mode },
     ...(info.icon ? { icon: info.icon } : {}),
     ...(info.description ? { description: info.description } : {}),

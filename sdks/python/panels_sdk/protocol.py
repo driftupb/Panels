@@ -99,6 +99,8 @@ def validate_info(data: Any) -> ValidationResult:
         errors.append("id must be a non-empty robot id using letters, digits, '.', '_' or '-'")
     if not _is_str(data.get("name")):
         errors.append("name must be a non-empty string")
+    if not _is_str(data.get("edition")) or not data["edition"].strip():
+        errors.append("edition must be a non-empty string")
     if "icon" in data and not isinstance(data.get("icon"), str):
         errors.append("icon must be a string")
     if "description" in data and not isinstance(data.get("description"), str):
@@ -491,6 +493,7 @@ def make_info(
     robot_id: str,
     name: str,
     *,
+    edition: str,
     assets_version: str = "v1",
     auth_mode: str = "none",
     ws: bool = True,
@@ -516,6 +519,7 @@ def make_info(
             "transport": transport,
             "protocolVersion": protocol_version,
             "assetsVersion": assets_version,
+            "edition": edition,
             "auth": {"mode": auth_mode, **({"realm": realm} if realm else {})},
             "capabilities": {
                 "ws": ws,
@@ -556,6 +560,7 @@ def build_beacon(
             "transport": info.get("transport", "http"),
             "protocolVersion": info.get("protocolVersion", PANELS_API_VERSION),
             "assetsVersion": info.get("assetsVersion", ""),
+            "edition": info.get("edition", ""),
             "auth": {"mode": info.get("auth", {}).get("mode", "none")},
         }
     )

@@ -25,6 +25,7 @@ export async function startMockRobot(overrides: Partial<MockServerState> = {}) {
     info: {
       id: "robot-mock",
       name: "Mock Robot",
+      edition: "Mock Edition",
       transport: "http",
       protocolVersion: 1,
       assetsVersion: "v1",
@@ -324,6 +325,7 @@ describe("HttpTransport", () => {
       info: {
         id: "robot-key",
         name: "Key Robot",
+        edition: "Key Edition",
         transport: "http",
         protocolVersion: 1,
         assetsVersion: "v1",
@@ -359,6 +361,7 @@ describe("HttpTransport", () => {
       info: {
         id: "robot-account",
         name: "Account Robot",
+        edition: "Account Edition",
         transport: "http",
         protocolVersion: 1,
         assetsVersion: "v1",
@@ -485,6 +488,7 @@ describe("HttpTransport", () => {
       info: {
         id: "robot-mcu",
         name: "MCU",
+        edition: "MCU Edition",
         transport: "http",
         protocolVersion: 1,
         assetsVersion: "v1",
@@ -585,6 +589,7 @@ describe("HttpTransport", () => {
       info: {
         id: "robot-slow",
         name: "Slow Poller",
+        edition: "Slow Edition",
         transport: "http",
         protocolVersion: 1,
         assetsVersion: "v1",
@@ -617,6 +622,7 @@ describe("HttpTransport", () => {
       info: {
         id: "robot-key",
         name: "Key Robot",
+        edition: "Key Edition",
         transport: "http",
         protocolVersion: 1,
         assetsVersion: "v1",

@@ -83,7 +83,7 @@ fn make_robot<'a>(schema: &'a str) -> EmbeddedRobot<'a, State> {
     let files: &'static [StaticFile<'static>] = Box::leak(Box::new([
         StaticFile::new("icon.svg", b"<svg/>", "image/svg+xml").with_etag("\"etag-1\""),
     ]));
-    let mut info = InfoConfig::new("io-robot", "IO Robot", "io-1");
+    let mut info = InfoConfig::new("io-robot", "IO Robot", "IO Edition", "io-1");
     info.icon = Some("/panels/v1/assets/icon.svg");
     info.declarative_only = true;
     info.max_concurrent_requests = 2;

@@ -27,6 +27,7 @@ int main()
     std::memset(&device, 0, sizeof(device));
     device.info.id = "cpp-robot";
     device.info.name = "C++ Robot";
+    device.info.edition = "C++ Edition";
     device.info.assets_version = "v1";
     device.manifest.assets_version = "v1";
     device.manifest.assets = assets;
