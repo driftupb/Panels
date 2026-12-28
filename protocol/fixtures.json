@@ -8,6 +8,7 @@
     "transport": "http",
     "protocolVersion": 1,
     "assetsVersion": "fixture-1",
+    "edition": "Fixture Edition",
     "auth": { "mode": "none" },
     "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": true },
     "limits": { "maxConcurrentRequests": 4, "maxTelemetryHz": 10 }
@@ -21,6 +22,7 @@
     "transport": "http",
     "protocolVersion": 1,
     "assetsVersion": "fixture-1",
+    "edition": "Fixture Edition",
     "auth": { "mode": "none" },
     "icon": "/panels/v1/assets/icon.svg",
     "description": "Shared conformance robot",
@@ -137,7 +139,10 @@
   ],
   "invalidInfo": [
     { "id": "", "name": "x" },
-    { "id": "fixture-robot", "name": "Fixture", "transport": "http", "protocolVersion": 1, "assetsVersion": "v1", "auth": { "mode": "magic" }, "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": false }, "limits": { "maxConcurrentRequests": 1, "maxTelemetryHz": 1 } }
+    { "id": "fixture-robot", "name": "Fixture", "edition": "Fixture Edition", "transport": "http", "protocolVersion": 1, "assetsVersion": "v1", "auth": { "mode": "magic" }, "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": false }, "limits": { "maxConcurrentRequests": 1, "maxTelemetryHz": 1 } },
+    { "id": "fixture-robot", "name": "Fixture", "edition": "", "transport": "http", "protocolVersion": 1, "assetsVersion": "v1", "auth": { "mode": "none" }, "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": false }, "limits": { "maxConcurrentRequests": 1, "maxTelemetryHz": 1 } },
+    { "id": "fixture-robot", "name": "Fixture", "edition": "   ", "transport": "http", "protocolVersion": 1, "assetsVersion": "v1", "auth": { "mode": "none" }, "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": false }, "limits": { "maxConcurrentRequests": 1, "maxTelemetryHz": 1 } },
+    { "id": "fixture-robot", "name": "Fixture", "transport": "http", "protocolVersion": 1, "assetsVersion": "v1", "auth": { "mode": "none" }, "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": false }, "limits": { "maxConcurrentRequests": 1, "maxTelemetryHz": 1 } }
   ],
   "invalidWsFrames": [
     { "type": "subscribe" },

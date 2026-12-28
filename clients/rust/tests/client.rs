@@ -174,6 +174,7 @@ fn info_json(_port: u16, config: &MockConfig) -> Value {
     json!({
         "id": "mock-robot",
         "name": "Mock Robot",
+        "edition": "Mock Edition",
         "transport": "http",
         "protocolVersion": 1,
         "assetsVersion": "v1",

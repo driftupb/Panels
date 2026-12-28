@@ -64,6 +64,8 @@ export function validateInfo(input: unknown): ValidationResult<RobotInfo> {
   if (!isRobotId(input.id))
     errors.push("id must be a non-empty robot id using letters, digits, '.', '_' or '-'")
   if (!isStr(input.name)) errors.push("name must be a non-empty string")
+  if (typeof input.edition !== "string" || input.edition.trim().length === 0)
+    errors.push("edition must be a non-empty string")
   if (input.icon !== undefined && typeof input.icon !== "string") errors.push("icon must be a string")
   if (input.description !== undefined && typeof input.description !== "string")
     errors.push("description must be a string")

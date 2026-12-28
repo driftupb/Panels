@@ -56,6 +56,7 @@ void panels_writer_truncate(PanelsWriter *writer, size_t length);
 typedef struct PanelsInfoConfig {
     const char *id;
     const char *name;
+    const char *edition;     /* required, e.g. "Pico Edition" */
     const char *icon;        /* optional, e.g. "/panels/v1/assets/icon.svg" */
     const char *description; /* optional */
     const char *assets_version;

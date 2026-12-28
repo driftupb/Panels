@@ -22,6 +22,7 @@ function manifestWith(version: string, assets: { path: string; kind: any; sha256
 const info: RobotInfo = {
   id: "robot-x",
   name: "X",
+  edition: "X Edition",
   transport: "http",
   protocolVersion: 1,
   assetsVersion: "v1",

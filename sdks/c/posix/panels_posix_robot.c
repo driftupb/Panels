@@ -125,6 +125,7 @@ static void init_device(PanelsDevice *device, HarnessState *state, const char *k
     strcpy(state->name, "Fixture");
     device->info.id = "fixture-robot";
     device->info.name = "Fixture Robot";
+    device->info.edition = "Fixture Edition";
     device->info.icon = "/panels/v1/assets/icon.svg";
     device->info.description = "Shared conformance robot";
     device->info.assets_version = "fixture-1";

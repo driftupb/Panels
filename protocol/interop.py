@@ -323,6 +323,8 @@ def run_beacon_parity(binaries: dict[str, Path | str]) -> None:
         raise RuntimeError(f"unexpected embedded beacon: {c_beacon}")
     if c_beacon.get("id") != "fixture-robot" or c_beacon.get("port") != 4102:
         raise RuntimeError(f"unexpected embedded beacon identity: {c_beacon}")
+    if c_beacon.get("edition") != "Fixture Edition":
+        raise RuntimeError(f"unexpected embedded beacon edition: {c_beacon}")
     log("    C == embedded Rust beacon JSON (MCU capabilities verified)")
 
 

@@ -31,7 +31,7 @@ All transport protocols are implemented natively inside Panels (`app/src/lib/tra
 
 ### `TransportAdapter` Interface
 - `id: string` (only `"http"` implemented initially)
-- `probe(address: string): Promise<RobotProbeResult | null>` — detects whether an endpoint speaks this transport and retrieves robot metadata (`id`, `name`, `iconUrl`, `description`, `protocolVersion`, `assetsVersion`, `auth.mode`, `capabilities`, `limits`).
+- `probe(address: string): Promise<RobotProbeResult | null>` — detects whether an endpoint speaks this transport and retrieves robot metadata (`id`, `name`, `edition`, `iconUrl`, `description`, `protocolVersion`, `assetsVersion`, `auth.mode`, `capabilities`, `limits`).
 - `connect(profile, credentials)` / `disconnect()`
 - `request(path, init)` — authenticated HTTP/RPC call respecting `limits.maxConcurrentRequests`.
 - `fetchBatched(req)` — queues concurrent requests into a single round-trip with deduplication.
@@ -75,6 +75,7 @@ Advertised by the robot in `GET /panels/v1/info`:
   {
     "id": "robot-01",
     "name": "Rover Alpha",
+    "edition": "Rover Edition",
     "icon": "/panels/v1/assets/icon.svg",
     "transport": "http",
     "protocolVersion": 1,

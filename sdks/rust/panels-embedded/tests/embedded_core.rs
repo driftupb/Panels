@@ -98,7 +98,7 @@ fn on_publish(state: &mut State, topic: &str, payload: &[u8]) {
 }
 
 fn make_robot(schema: &'static str) -> EmbeddedRobot<'static, State> {
-    let mut info = InfoConfig::new("fixture-robot", "Fixture Robot", "fixture-1");
+    let mut info = InfoConfig::new("fixture-robot", "Fixture Robot", "Fixture Edition", "fixture-1");
     info.icon = Some("/panels/v1/assets/icon.svg");
     info.description = Some("Shared conformance robot");
     info.declarative_only = true;

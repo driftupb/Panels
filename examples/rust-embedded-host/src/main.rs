@@ -170,7 +170,7 @@ fn on_publish(state: &mut HostState, topic: &str, payload: &[u8]) {
 }
 
 fn build_robot(key: Option<&'static str>) -> EmbeddedRobot<'static, HostState> {
-    let mut info = InfoConfig::new("fixture-robot", "Fixture Robot", "fixture-1");
+    let mut info = InfoConfig::new("fixture-robot", "Fixture Robot", "Fixture Edition", "fixture-1");
     info.icon = Some("/panels/v1/assets/icon.svg");
     info.description = Some("Shared conformance robot");
     info.declarative_only = true;

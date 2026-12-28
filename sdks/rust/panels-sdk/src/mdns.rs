@@ -111,6 +111,7 @@ pub fn build_mdns_response(
     let info = robot.get_info();
     let id = info.get("id").and_then(|v| v.as_str()).unwrap_or("");
     let name = info.get("name").and_then(|v| v.as_str()).unwrap_or(id);
+    let edition = info.get("edition").and_then(|v| v.as_str()).unwrap_or("");
     let assets_version = info
         .get("assetsVersion")
         .and_then(|v| v.as_str())
@@ -144,6 +145,7 @@ pub fn build_mdns_response(
     let entries = [
         format!("id={id}"),
         format!("name={name}"),
+        format!("edition={edition}"),
         format!("transport=http"),
         format!("assetsVersion={assets_version}"),
         format!("auth={auth_mode}"),

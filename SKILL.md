@@ -34,6 +34,7 @@ All endpoints live under `/panels/v1/`:
   ```json
   {
     "id": "robot-01", "name": "Rover Alpha",
+    "edition": "Rover Edition",
     "icon": "/panels/v1/assets/icon.svg",
     "transport": "http", "protocolVersion": 1, "assetsVersion": "v1",
     "auth": { "mode": "none" },
@@ -41,6 +42,7 @@ All endpoints live under `/panels/v1/`:
     "limits": { "maxConcurrentRequests": 6, "maxTelemetryHz": 60 }
   }
   ```
+  `edition` is required and names the Panels logo subtitle shown while connected (e.g. `"Rover Edition"`).
 - `POST /panels/v1/auth/login` for `account` mode: `{username,password} -> {token,expiresAt?}`.
   Use `none` for trusted LANs, `key` for `Authorization: Bearer <key>`, `account` for JWT/session tokens.
   Return `401` on missing/expired credentials; Panels prompts cleanly for re-auth.
@@ -75,14 +77,15 @@ Advertise the robot through either or both:
   {
     "t": "panels.beacon", "id": "mcu-01", "name": "Pico Node", "port": 8080,
     "transport": "http", "protocolVersion": 1, "assetsVersion": "mcu-1",
+    "edition": "Pico Edition",
     "auth": { "mode": "none" },
     "capabilities": { "ws": false, "batch": false, "settings": true, "declarativeOnly": true },
     "limits": { "maxConcurrentRequests": 2, "maxTelemetryHz": 5 },
     "icon": "/panels/v1/assets/icon.svg", "ttlMs": 2500
   }
   ```
-- **mDNS / DNS-SD** service `_panels._tcp.local` with TXT keys `id`, `name`, `transport`,
-  `assetsVersion`, `authMode`, `ws`, `batch`, `settings`, `declarativeOnly`,
+- **mDNS / DNS-SD** service `_panels._tcp.local` with TXT keys `id`, `name`, `edition`,
+  `transport`, `assetsVersion`, `authMode`, `ws`, `batch`, `settings`, `declarativeOnly`,
   `maxConcurrentRequests`, `maxTelemetryHz`, `ttlMs`, `icon`, `description`, and an SRV record
   pointing at the robot host/port.
 

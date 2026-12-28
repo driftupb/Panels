@@ -9,7 +9,7 @@ fn fixtures() -> Value {
 #[test]
 fn info_builder_matches_shared_fixture() {
     let fixtures = fixtures();
-    let mut info = InfoConfig::new("fixture-robot", "Fixture Robot", "fixture-1");
+    let mut info = InfoConfig::new("fixture-robot", "Fixture Robot", "Fixture Edition", "fixture-1");
     info.icon = Some("/panels/v1/assets/icon.svg");
     info.description = Some("Shared conformance robot");
     info.declarative_only = true;
@@ -25,7 +25,7 @@ fn info_builder_matches_shared_fixture() {
 #[test]
 fn beacon_builder_matches_shared_fixture() {
     let fixtures = fixtures();
-    let mut info = InfoConfig::new("fixture-robot", "Fixture Robot", "fixture-1");
+    let mut info = InfoConfig::new("fixture-robot", "Fixture Robot", "Fixture Edition", "fixture-1");
     info.icon = Some("/panels/v1/assets/icon.svg");
     info.description = Some("Shared conformance robot");
     info.declarative_only = true;

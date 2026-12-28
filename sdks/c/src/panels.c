@@ -352,6 +352,7 @@ bool panels_info_json(const PanelsDevice *device, PanelsWriter *writer)
     if (!panels_writer_byte(writer, ',') || !p_str_field(writer, "transport", "http")) return false;
     if (!panels_writer_byte(writer, ',') || !p_uint_field(writer, "protocolVersion", PANELS_API_VERSION)) return false;
     if (!panels_writer_byte(writer, ',') || !p_str_field(writer, "assetsVersion", device->info.assets_version)) return false;
+    if (!panels_writer_byte(writer, ',') || !p_str_field(writer, "edition", device->info.edition)) return false;
     if (!panels_writer_byte(writer, ',') || !panels_writer_key(writer, "auth")) return false;
     if (!panels_writer_byte(writer, '{') || !p_str_field(writer, "mode", p_effective_auth_mode(device)) || !panels_writer_byte(writer, '}')) return false;
     if (!panels_writer_byte(writer, ',') || !panels_writer_key(writer, "capabilities")) return false;
@@ -535,6 +536,7 @@ bool panels_beacon_json(const PanelsDevice *device, const PanelsBeaconOptions *o
     if (!panels_writer_byte(writer, ',') || !p_str_field(writer, "transport", "http")) return false;
     if (!panels_writer_byte(writer, ',') || !p_uint_field(writer, "protocolVersion", PANELS_API_VERSION)) return false;
     if (!panels_writer_byte(writer, ',') || !p_str_field(writer, "assetsVersion", device->info.assets_version)) return false;
+    if (!panels_writer_byte(writer, ',') || !p_str_field(writer, "edition", device->info.edition)) return false;
     if (!panels_writer_byte(writer, ',') || !panels_writer_key(writer, "auth")) return false;
     if (!panels_writer_byte(writer, '{') || !p_str_field(writer, "mode", p_effective_auth_mode(device)) || !panels_writer_byte(writer, '}')) return false;
     if (device->info.icon && device->info.icon[0] != '\0') {

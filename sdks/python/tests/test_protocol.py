@@ -38,6 +38,7 @@ class ProtocolFixtureTests(unittest.TestCase):
         info = make_info(
             "fixture-robot",
             "Fixture Robot",
+            edition="Fixture Edition",
             assets_version="fixture-1",
             icon="/panels/v1/assets/icon.svg",
             description="Shared conformance robot",
@@ -164,6 +165,8 @@ class ProtocolFixtureTests(unittest.TestCase):
     def test_rejects_invalid_info_manifest_and_schema(self):
         for info in FIXTURES["invalidInfo"]:
             self.assertFalse(validate_info(info).valid)
+        missing_edition = {k: v for k, v in FIXTURES["info"].items() if k != "edition"}
+        self.assertFalse(validate_info(missing_edition).valid)
         self.assertFalse(validate_ws_frame({"type": "subscribe"}).valid)
         self.assertFalse(validate_declarative_config({"bad": object()}).valid)
         self.assertFalse(validate_declarative_config("nope").valid)

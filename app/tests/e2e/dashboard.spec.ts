@@ -44,6 +44,7 @@ test.afterAll(async () => {
 
 test("multi-robot switching swaps UI cleanly, isolates layouts, and unsubscribes old robot", async ({ page }) => {
   await connectManual(page, "127.0.0.1:4411")
+  await expect(page.getByTestId("panels-logo")).toHaveAttribute("data-edition", "Demo Edition")
   await expect(page.locator('[data-widget="demo-svelte"]')).toBeVisible({ timeout: 12000 })
   await expect(page.locator('[data-widget="demo-react"]')).toBeVisible()
   await expect(page.locator("[data-navlet='demo-navlet']")).toBeVisible()
@@ -65,6 +66,7 @@ test("multi-robot switching swaps UI cleanly, isolates layouts, and unsubscribes
   await page.getByTestId("robot-connect-mcu-robot").click()
   await expect(page.getByTestId("telemetry-widget").first()).toBeVisible({ timeout: 12000 })
   await expect(page.getByTestId("robot-switcher")).toContainText("Pico Sensor Node")
+  await expect(page.getByTestId("panels-logo")).toHaveAttribute("data-edition", "MCU Edition")
   await expect(page.locator('[data-widget="demo-svelte"]')).toHaveCount(0)
   await expect(page.locator('[data-widget="demo-react"]')).toHaveCount(0)
   await expect(page.locator("[data-navlet='demo-navlet']")).toHaveCount(0)
@@ -135,6 +137,7 @@ test("multi-robot switching swaps UI cleanly, isolates layouts, and unsubscribes
   await page.getByTestId("robot-connect-demo-robot").click()
   await expect(page.locator('[data-widget="demo-svelte"]')).toBeVisible({ timeout: 12000 })
   await expect(page.getByTestId("robot-switcher")).toContainText("Rover Alpha")
+  await expect(page.getByTestId("panels-logo")).toHaveAttribute("data-edition", "Demo Edition")
   await expect(
     page.locator('[data-widget-group]:has([data-widget="demo-svelte"])'),
   ).toHaveAttribute("data-widget-y", demoY!)
@@ -342,6 +345,7 @@ test("offline cached dashboard viewing and clean reconnect", async ({ page }) =>
     await page.reload()
     await expect(page.getByTestId("offline-banner")).toBeVisible({ timeout: 15000 })
     await expect(page.getByTestId("offline-banner")).toContainText("Offline Rover")
+    await expect(page.getByTestId("panels-logo")).toHaveAttribute("data-edition", "Demo Edition")
     await expect(page.locator('[data-widget="demo-svelte"]')).toBeVisible()
     await expect(page.locator('[data-widget="demo-svelte"]')).toHaveAttribute("data-build-tag", cachedTag!)
     await expect(page.getByTestId("connection-status")).toContainText("offline")

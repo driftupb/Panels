@@ -45,6 +45,7 @@ uint8_t out[2048];
 void setup_device(void) {
     device.info.id = "sensor-1";
     device.info.name = "Sensor";
+    device.info.edition = "Sensor Edition";
     device.info.assets_version = "v1";
     /* fill manifest, files, auth_key, callbacks ... */
 }
