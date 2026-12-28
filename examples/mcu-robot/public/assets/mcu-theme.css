@@ -1,0 +1,4 @@
+/* Robot style asset for the MCU example. */
+.mcu-widget {
+  font-variant-numeric: tabular-nums;
+}

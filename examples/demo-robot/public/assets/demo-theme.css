@@ -1,0 +1,5 @@
+/* Robot-provided style asset, cached and loaded by Panels. */
+[data-robot="demo-robot"] .demo-svelte-widget strong,
+.demo-svelte-widget strong {
+  letter-spacing: 0.02em;
+}
