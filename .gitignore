@@ -13,3 +13,7 @@ app/tests/e2e/.tmp/
 /app/src-tauri/native/**/android/.gradle/
 /app/src-tauri/native/**/android/.tauri/
 /app/src-tauri/native/**/android/.cxx/
+
+__pycache__/
+*.pyc
+.pytest_cache/

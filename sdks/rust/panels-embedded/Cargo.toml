@@ -1,0 +1,22 @@
+[package]
+name = "panels-embedded"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Embedded no_std Generic Panels robot SDK (MCU tier: poll/publish, declarative manifests, UDP beacon, Embassy adapter)"
+
+[features]
+default = []
+embedded-io = ["dep:embedded-io-async"]
+embassy = ["embedded-io", "dep:embassy-net", "dep:embassy-time"]
+
+[dependencies]
+panels-protocol.workspace = true
+embedded-io-async = { version = "0.7", optional = true }
+embassy-net = { version = "0.9", default-features = false, features = ["tcp", "udp", "dhcpv4", "proto-ipv4"], optional = true }
+embassy-time = { version = "0.5", optional = true }
+
+[dev-dependencies]
+serde_json = "1"
+futures-executor = "0.3"
+embedded-io-async = "0.7"

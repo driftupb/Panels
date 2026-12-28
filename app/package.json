@@ -20,7 +20,8 @@
     "@tauri-apps/plugin-updater": "^2.14.1",
     "html2canvas": "^1.4.1",
     "phosphor-icons-svelte": "2.1.0",
-    "svelte-portal": "^2.2.1"
+    "svelte-portal": "^2.2.1",
+    "@panels/client": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/kit": "^2.70.3",

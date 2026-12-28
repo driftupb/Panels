@@ -1,0 +1,13 @@
+[package]
+name = "panels-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "no_std Generic Panels protocol v1 types, JSON writers and declarative manifest/beacon builders"
+
+[features]
+default = []
+std = []
+
+[dev-dependencies]
+serde_json = "1"

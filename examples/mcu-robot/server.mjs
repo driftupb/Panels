@@ -1,10 +1,8 @@
-import http from "node:http"
 import crypto from "node:crypto"
-import zlib from "node:zlib"
 import fs from "node:fs"
 import path from "node:path"
-import dgram from "node:dgram"
 import { fileURLToPath } from "node:url"
+import { startPanelsNodeServer } from "@panels/sdk/server/node"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ASSET_DIR = path.join(__dirname, "public", "assets")
@@ -27,27 +25,19 @@ const state = {
   led: false,
   speed: 0,
   lastCommand: null,
-  settings: { sampleRate: 2, ledEnabled: true, mode: "low-power", nodeName: "Pico-01" },
-  httpActive: 0,
-  httpPeak: 0,
-  concurrencyViolations: 0,
 }
 
-const stats = {
-  startedAt: Date.now(),
-  requestCounts: {},
-  totalRequests: 0,
+const settings = { sampleRate: 2, ledEnabled: true, mode: "low-power", nodeName: "Pico-01" }
+const SETTINGS_KEYS = new Set(Object.keys(settings))
+
+const custom = {
   pollRequests: 0,
-  assetDownloads: 0,
-  assetNotModified: 0,
-  publishes: 0,
-  settingsUpdates: 0,
-  batchAttempts: 0,
+  actions: 0,
+  pollTopics: {},
+  publishHistory: [],
   httpPeak: 0,
   concurrencyViolations: 0,
-  lastCommand: null,
-  publishHistory: [],
-  pollTopics: {},
+  active: 0,
 }
 
 const ASSET_FILES = {
@@ -219,242 +209,168 @@ function sensorSnapshot() {
     voltage: Math.round((3.3 - (tick % 5) * 0.01) * 100) / 100,
     led: state.led,
     speed: state.speed,
-    sampleRate: state.settings.sampleRate,
+    sampleRate: settings.sampleRate,
     ts: Date.now(),
   }
-}
-
-function json(res, status, data, extra = {}) {
-  const body = JSON.stringify(data)
-  res.writeHead(status, {
-    "content-type": "application/json; charset=utf-8",
-    "content-length": Buffer.byteLength(body),
-    ...extra,
-  })
-  res.end(body)
-}
-
-function serveAsset(req, res, name) {
-  const asset = currentAssets()[name]
-  if (!asset) return json(res, 404, { error: "asset not found" })
-  const etag = `"${asset.sha256}"`
-  if (req.headers["if-none-match"] === etag) {
-    stats.assetNotModified += 1
-    res.writeHead(304, { etag, "cache-control": "no-cache", vary: "Accept-Encoding" })
-    res.end()
-    return
-  }
-  let body = asset.buffer
-  const headers = { "content-type": asset.type, etag, "cache-control": "no-cache", vary: "Accept-Encoding" }
-  const accept = String(req.headers["accept-encoding"] || "")
-  if (accept.includes("br")) {
-    body = zlib.brotliCompressSync(asset.buffer)
-    headers["content-encoding"] = "br"
-  } else if (accept.includes("gzip")) {
-    body = zlib.gzipSync(asset.buffer)
-    headers["content-encoding"] = "gzip"
-  }
-  headers["content-length"] = body.length
-  stats.assetDownloads += 1
-  res.writeHead(200, headers)
-  res.end(body)
-}
-
-function parseBody(req) {
-  return new Promise((resolve) => {
-    const chunks = []
-    req.on("data", (c) => chunks.push(c))
-    req.on("end", () => {
-      const text = Buffer.concat(chunks).toString("utf8")
-      if (!text) return resolve({})
-      try {
-        resolve(JSON.parse(text))
-      } catch {
-        resolve(null)
-      }
-    })
-  })
 }
 
 function delay(ms) {
   return ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve()
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`)
-  res.setHeader("access-control-allow-origin", req.headers.origin || "*")
-  res.setHeader("access-control-allow-headers", "authorization, content-type, accept, if-none-match")
-  res.setHeader("access-control-allow-methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS")
-  res.setHeader("access-control-expose-headers", "etag,content-encoding,content-type")
-  if (req.method === "OPTIONS") {
-    res.writeHead(204)
-    res.end()
-    return
+function updateSettings(patch) {
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (SETTINGS_KEYS.has(k)) settings[k] = v
   }
+  return { ...settings }
+}
 
-  stats.totalRequests += 1
-  stats.requestCounts[url.pathname] = (stats.requestCounts[url.pathname] || 0) + 1
+function handlePublish(topic, payload) {
+  const command = { topic, payload, ts: Date.now() }
+  state.lastCommand = command
+  custom.publishHistory.push(command)
+  if (custom.publishHistory.length > 100) custom.publishHistory.shift()
+  if (payload && typeof payload === "object") {
+    if (payload.led === "toggle") state.led = !state.led
+    if (typeof payload.led === "boolean") state.led = payload.led
+    if (typeof payload.x === "number" || typeof payload.y === "number") {
+      state.speed = Math.round(Math.hypot(Number(payload.x) || 0, Number(payload.y) || 0) * 100) / 100
+    }
+  }
+}
 
-  if (url.pathname === "/panels/v1/info" && req.method === "GET") {
-    return json(res, 200, info())
+const assetsProvider = () => {
+  const out = {}
+  for (const [name, asset] of Object.entries(currentAssets())) {
+    out[name] = {
+      content: asset.buffer,
+      contentType: asset.type,
+      kind: asset.kind,
+      sha256: asset.sha256,
+      etag: `"${asset.sha256}"`,
+    }
   }
-  if (url.pathname === "/panels/v1/_test/stats" && req.method === "GET") {
-    return json(res, 200, {
-      ...stats,
-      httpPeak: state.httpPeak,
-      concurrencyViolations: state.concurrencyViolations,
-      active: state.httpActive,
-      settings: { ...state.settings },
-      ledger: state.led,
-      lastCommand: state.lastCommand,
-      lastPublish: state.lastCommand,
-    })
-  }
-  if (url.pathname === "/panels/v1/_test/reset-stats" && req.method === "POST") {
-    stats.requestCounts = {}
-    stats.totalRequests = 0
-    stats.pollRequests = 0
-    stats.assetDownloads = 0
-    stats.assetNotModified = 0
-    stats.publishes = 0
-    stats.settingsUpdates = 0
-    state.httpPeak = 0
-    state.concurrencyViolations = 0
-    return json(res, 200, { ok: true })
-  }
+  return out
+}
 
-  if (url.pathname === "/panels/v1/auth/login" && req.method === "POST") {
-    return json(res, 404, { error: "auth disabled on MCU example" })
-  }
-
-  // Simulate a constrained lwIP socket stack: measure overlap on real robot endpoints.
-  const limited = !url.pathname.startsWith("/panels/v1/_test") && url.pathname !== "/panels/v1/info"
-  if (limited) {
-    state.httpActive += 1
-    state.httpPeak = Math.max(state.httpPeak, state.httpActive)
-    stats.httpPeak = Math.max(stats.httpPeak, state.httpActive)
-    if (state.httpActive > MAX_CONCURRENT) {
-      state.concurrencyViolations += 1
-      stats.concurrencyViolations += 1
+let robot
+const running = await startPanelsNodeServer({
+  host: HOST,
+  port: PORT,
+  ws: false,
+  info,
+  manifest,
+  settings: {
+    values: () => ({ ...settings }),
+    update: (patch) => updateSettings(patch),
+  },
+  assets: assetsProvider,
+  auth: { mode: "none" },
+  topics: {
+    sensors: () => {
+      custom.pollTopics.sensors = (custom.pollTopics.sensors || 0) + 1
+      return sensorSnapshot()
+    },
+    "panels.logs": () => {
+      custom.pollTopics["panels.logs"] = (custom.pollTopics["panels.logs"] || 0) + 1
+      return [{ level: "info", message: `MCU tick ${tick}`, ts: Date.now() }]
+    },
+    drive: () => {
+      custom.pollTopics.drive = (custom.pollTopics.drive || 0) + 1
+      return { speed: state.speed, led: state.led, ts: Date.now() }
+    },
+  },
+  onPublish: (topic, payload) => handlePublish(topic, payload),
+  around: async ({ path: requestPath }, next) => {
+    const limited =
+      !requestPath.startsWith("/panels/v1/_test") && requestPath !== "/panels/v1/info"
+    if (limited) {
+      custom.active += 1
+      custom.httpPeak = Math.max(custom.httpPeak, custom.active)
+      if (custom.active > MAX_CONCURRENT) custom.concurrencyViolations += 1
+      if (requestPath === "/panels/v1/poll") custom.pollRequests += 1
+      if (SIMULATE_LATENCY_MS > 0) await delay(SIMULATE_LATENCY_MS)
     }
-    if (SIMULATE_LATENCY_MS > 0) await delay(SIMULATE_LATENCY_MS)
-  }
-  try {
-    if (url.pathname === "/panels/v1/manifest" && req.method === "GET") {
-      return json(res, 200, manifest())
+    try {
+      return await next()
+    } finally {
+      if (limited) custom.active -= 1
     }
-    if (url.pathname.startsWith("/panels/v1/assets/") && req.method === "GET") {
-      const name = decodeURIComponent(url.pathname.slice("/panels/v1/assets/".length))
-      if (name.includes("..") || name.includes("/")) return json(res, 400, { error: "bad asset path" })
-      return serveAsset(req, res, name)
-    }
-    if (url.pathname === "/panels/v1/settings") {
-      if (req.method === "GET") return json(res, 200, { ...state.settings })
-      if (req.method === "PATCH") {
-        const body = await parseBody(req)
-        if (!body || typeof body !== "object") return json(res, 400, { error: "invalid body" })
-        for (const [k, v] of Object.entries(body)) {
-          if (k in state.settings) state.settings[k] = v
-        }
-        stats.settingsUpdates += 1
-        return json(res, 200, { ...state.settings })
-      }
-      return json(res, 405, { error: "method not allowed" })
-    }
-    if (url.pathname === "/panels/v1/batch") {
-      stats.batchAttempts += 1
-      return json(res, 405, { error: "batching disabled on MCU tier" })
-    }
-    if (url.pathname === "/panels/v1/poll" && req.method === "GET") {
-      stats.pollRequests += 1
-      const topics = (url.searchParams.get("topics") || "sensors").split(",").filter(Boolean)
-      const values = {}
-      for (const topic of topics) {
-        stats.pollTopics[topic] = (stats.pollTopics[topic] || 0) + 1
-        if (topic === "sensors") values[topic] = sensorSnapshot()
-        else if (topic === "panels.logs") {
-          values[topic] = [{ level: "info", message: `MCU tick ${tick}`, ts: Date.now() }]
-        } else if (topic === "drive") {
-          values[topic] = { speed: state.speed, led: state.led, ts: Date.now() }
-        }
-      }
-      return json(res, 200, { values })
-    }
-    if (url.pathname === "/panels/v1/publish" && req.method === "POST") {
-      const body = await parseBody(req)
-      if (!body || typeof body.topic !== "string") return json(res, 400, { error: "topic required" })
-      stats.publishes += 1
-      state.lastCommand = { topic: body.topic, payload: body.payload, ts: Date.now() }
-      stats.lastCommand = state.lastCommand
-      stats.publishHistory.push(state.lastCommand)
-      if (stats.publishHistory.length > 100) stats.publishHistory.shift()
-      if (body.payload && typeof body.payload === "object") {
-        const p = body.payload
-        if (p.led === "toggle") state.led = !state.led
-        if (typeof p.led === "boolean") state.led = p.led
-        if (typeof p.x === "number" || typeof p.y === "number") {
-          state.speed = Math.round(Math.hypot(Number(p.x) || 0, Number(p.y) || 0) * 100) / 100
-        }
-      }
-      return json(res, 200, { ok: true, topic: body.topic })
-    }
-    if (url.pathname.startsWith("/panels/v1/actions/") && req.method === "POST") {
-      const actionName = url.pathname.split("/").pop()
-      if (actionName === "reboot") {
-        stats.actions = (stats.actions || 0) + 1
-        return json(res, 200, { ok: true, action: "reboot", ts: Date.now() })
-      }
-      return json(res, 404, { error: "unknown action" })
-    }
-    if (url.pathname === "/panels/v1/status" && req.method === "GET") {
-      return json(res, 200, { robotId: ROBOT_ID, status: "ok", assetsVersion: ASSETS_VERSION, ...sensorSnapshot() })
-    }
-    return json(res, 404, { error: "not found" })
-  } catch (error) {
-    return json(res, 500, { error: error instanceof Error ? error.message : String(error) })
-  } finally {
-    if (limited) state.httpActive -= 1
-  }
-})
-
-let udp
-if (BROADCAST) {
-  udp = dgram.createSocket("udp4")
-  const packet = () =>
-    Buffer.from(
-      JSON.stringify({
-        t: "panels.beacon",
-        id: ROBOT_ID,
-        name: ROBOT_NAME,
-        port: server.address()?.port || PORT,
-        host: "127.0.0.1",
-        transport: "http",
-        protocolVersion: 1,
-        assetsVersion: ASSETS_VERSION,
-        auth: { mode: "none" },
-        icon: "/panels/v1/assets/icon.svg",
-        description: "Simulated RP2040-W sensor node",
-        capabilities: { ws: false, batch: false, settings: true, declarativeOnly: true },
-        limits: { maxConcurrentRequests: MAX_CONCURRENT, maxTelemetryHz: 5 },
-        ttlMs: DISCOVERY_TTL_MS,
+  },
+  discovery: {
+    enabled: BROADCAST,
+    port: DISCOVERY_PORT,
+    targetAddress: "127.0.0.1",
+    intervalMs: 500,
+    ttlMs: DISCOVERY_TTL_MS,
+  },
+  routes: [
+    {
+      path: "/panels/v1/_test/stats",
+      method: "GET",
+      public: true,
+      handler: () => ({
+        status: 200,
+        body: {
+          ...robot.statsSnapshot(),
+          pollRequests: custom.pollRequests,
+          httpPeak: custom.httpPeak,
+          concurrencyViolations: custom.concurrencyViolations,
+          active: custom.active,
+          pollTopics: { ...custom.pollTopics },
+          actions: custom.actions,
+          publishHistory: custom.publishHistory,
+          lastCommand: state.lastCommand,
+          lastPublish: state.lastCommand,
+          settings: { ...settings },
+          ledger: state.led,
+          batchAttempts: robot.stats.batchAttempts,
+        },
       }),
-    )
-  const sendBeacon = () => udp.send(packet(), DISCOVERY_PORT, "127.0.0.1", () => {})
-  udp.bind(() => sendBeacon())
-  setInterval(sendBeacon, 500)
-}
-
-server.listen(PORT, HOST, () => {
-  const addr = server.address()
-  console.log(`[mcu-robot] listening on http://${HOST}:${typeof addr === "object" && addr ? addr.port : PORT}`)
+    },
+    {
+      path: "/panels/v1/_test/reset-stats",
+      method: "POST",
+      public: true,
+      handler: () => {
+        robot.resetStats()
+        custom.pollRequests = 0
+        custom.httpPeak = 0
+        custom.concurrencyViolations = 0
+        custom.httpPeak = 0
+        return { status: 200, body: { ok: true } }
+      },
+    },
+    {
+      path: "/panels/v1/status",
+      method: "GET",
+      handler: () => ({
+        status: 200,
+        body: { robotId: ROBOT_ID, status: "ok", assetsVersion: ASSETS_VERSION, ...sensorSnapshot() },
+      }),
+    },
+    {
+      path: "/panels/v1/actions/*",
+      method: "POST",
+      handler: ({ path: requestPath }) => {
+        const actionName = requestPath.split("/").pop()
+        if (actionName === "reboot") {
+          custom.actions += 1
+          return { status: 200, body: { ok: true, action: "reboot", ts: Date.now() } }
+        }
+        return { status: 404, body: { error: "unknown action" } }
+      },
+    },
+  ],
 })
+robot = running.robot
 
-function shutdown() {
-  try {
-    if (udp) udp.close()
-  } catch {}
-  server.close(() => process.exit(0))
-  setTimeout(() => process.exit(0), 300)
+console.log(`[mcu-robot] listening on ${running.url}`)
+
+async function shutdown() {
+  await running.close()
+  process.exit(0)
 }
+
 process.on("SIGTERM", shutdown)
 process.on("SIGINT", shutdown)

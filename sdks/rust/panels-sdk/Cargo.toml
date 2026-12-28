@@ -1,0 +1,27 @@
+[package]
+name = "panels-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Classical std Generic Panels robot SDK (full tier: axum, WebSockets, auth, batching, gzip, discovery)"
+
+[features]
+default = ["axum"]
+axum = ["dep:axum", "dep:tokio", "dep:futures-util"]
+
+[dependencies]
+panels-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+hex = "0.4"
+flate2 = "1"
+axum = { version = "0.8", features = ["ws"], optional = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time"], optional = true }
+futures-util = { version = "0.3", optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json"] }
+tokio-tungstenite = "0.30"
+futures-util = "0.3"

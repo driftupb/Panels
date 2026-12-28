@@ -13,9 +13,11 @@ const config = {
       strict: true,
     }),
     alias: {
-      "@panels/sdk": "../sdk/src/index.ts",
-      "@panels/sdk/protocol": "../sdk/src/protocol.ts",
-      "@panels/sdk/vite": "../sdk/src/vite.ts",
+      "@panels/sdk": "../sdks/typescript/src/index.ts",
+      "@panels/sdk/protocol": "../sdks/typescript/src/protocol.ts",
+      "@panels/sdk/vite": "../sdks/typescript/src/vite.ts",
+      "@panels/sdk/server": "../sdks/typescript/src/server.ts",
+      "@panels/client": "../clients/typescript/src/index.ts",
     },
   },
 }
