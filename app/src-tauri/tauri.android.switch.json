@@ -4,5 +4,10 @@
     "security": {
       "capabilities": ["default-switch"]
     }
+  },
+  "plugins": {
+    "remora-updater": {
+      "component": "android-switch"
+    }
   }
 }

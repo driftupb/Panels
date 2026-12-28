@@ -66,7 +66,7 @@
                 type="button"
                 class="chip"
                 data-testid="check-updates"
-                disabled={updates.status === "checking" || updates.status === "downloading"}
+                disabled={["checking", "downloading", "verifying", "installing"].includes(updates.status)}
                 onclick={() => updates.check()}
               >
                 {updates.status === "checking" ? "Checking…" : "Check for updates"}
@@ -85,7 +85,7 @@
           </div>
           {#if updates.message}
             <p class="notice" class:error={updates.status === "error"} data-testid="update-message">
-              {updates.message}{#if updates.status === "downloading"} {Math.round(updates.progress * 100)}%{/if}
+              {updates.message}{#if updates.status === "downloading" || updates.status === "verifying"} {Math.round(updates.progress * 100)}%{/if}
             </p>
           {/if}
         </section>

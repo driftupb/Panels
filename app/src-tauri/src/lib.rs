@@ -241,12 +241,21 @@ fn spawn_expiry_ticker(discovery: Arc<Mutex<DiscoveryRegistry>>, app: tauri::App
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let mut updater = tauri_plugin_remora_updater::Builder::new();
+    if let Some(url) = option_env!("REMORA_URL") {
+        if !url.trim().is_empty() {
+            updater = updater.base_url(url);
+        }
+    }
+    if let Some(key) = option_env!("REMORA_UPDATE_KEY") {
+        if !key.trim().is_empty() {
+            updater = updater.update_key(key);
+        }
+    }
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_native::init())
-        .plugin(tauri_plugin_android_updater::init());
+        .plugin(updater.build())
+        .plugin(tauri_plugin_native::init());
 
     #[cfg(feature = "switch-input")]
     let builder = builder.plugin(tauri_plugin_switch_input::init());

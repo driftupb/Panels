@@ -23,11 +23,13 @@
     "test:sdk:c": "sh sdks/c/test.sh",
     "test:client:rust": "cargo test --manifest-path clients/rust/Cargo.toml",
     "test:interop": "python3 protocol/interop.py",
+    "test:scripts": "vitest run --config scripts/vitest.config.ts",
     "test:unit": "vitest run --config app/vitest.config.ts && bun run test:client:ts",
     "test:rust": "cargo test --manifest-path Cargo.toml",
     "test:examples": "cargo check --manifest-path examples/rust-embassy-robot/Cargo.toml --target thumbv7em-none-eabihf && cargo build --manifest-path examples/rust-embedded-host/Cargo.toml && cargo build --manifest-path examples/rust-robot/Cargo.toml",
     "test:e2e": "playwright test --config app/playwright.config.ts",
-    "test": "bun run test:sdk && bun run test:unit && bun run test:sdk:py && bun run test:client:py && bun run test:sdk:rust && bun run test:sdk:rust-embedded && bun run test:sdk:c && bun run test:client:rust && bun run test:rust && bun run test:interop && bun run test:e2e"
+    "test": "bun run test:sdk && bun run test:scripts && bun run test:unit && bun run test:sdk:py && bun run test:client:py && bun run test:sdk:rust && bun run test:sdk:rust-embedded && bun run test:sdk:c && bun run test:client:rust && bun run test:rust && bun run test:interop && bun run test:e2e",
+    "publish": "bun run scripts/publish.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -36,8 +38,6 @@
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/cli": "^2.12.4",
     "@tauri-apps/plugin-http": "^2.8.3",
-    "@tauri-apps/plugin-process": "~2.4.0",
-    "@tauri-apps/plugin-updater": "^2.14.1",
     "@types/node": "^26.6.6",
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^5.0.4",

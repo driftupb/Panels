@@ -13,7 +13,7 @@ Panels can connect to **any robot** — from full computers, web servers, Jetson
 Modeled on `ControlHub` (Tauri 2 + SvelteKit 5 + native Android/Switch plugins) and `agntik` (framework-agnostic ESM plugin runtime):
 
 - `app/` — Native Panels application (SvelteKit 5 + Tauri 2)
-  - `src-tauri/` — Rust backend, Tauri plugins (`http`, `updater`, `process`, `native`, `android-updater`, optional `switch-input`), plus native modules for **LAN discovery**, **on-disk asset cache**, and **saved robot profile storage**.
+  - `src-tauri/` — Rust backend, Tauri plugins (`http`, `remora-updater`, `native`, optional `switch-input`), plus native modules for **LAN discovery**, **on-disk asset cache**, and **saved robot profile storage**.
   - `src/lib/` — Grid/workspace layout engine, topbar, notifications, themes, global settings, robot switcher, transport registry, plugin host, unified input manager, and built-in widgets/navlets.
   - `tests/unit/` — Frontend unit & integration tests.
   - `tests/e2e/` — End-to-end Playwright test suite.

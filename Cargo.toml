@@ -3,7 +3,6 @@ resolver = "2"
 members = [
   "app/src-tauri",
   "app/src-tauri/native",
-  "app/src-tauri/native/android-updater",
   "app/src-tauri/native/switch-input",
 ]
 
@@ -11,5 +10,5 @@ default-members = ["app/src-tauri"]
 exclude = ["sdks/rust", "clients/rust"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
