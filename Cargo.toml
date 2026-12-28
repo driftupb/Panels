@@ -3,7 +3,6 @@ resolver = "2"
 members = [
   "app/src-tauri",
   "app/src-tauri/native",
-  "app/src-tauri/native/android-updater",
   "app/src-tauri/native/switch-input",
 ]
 
