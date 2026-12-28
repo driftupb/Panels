@@ -71,6 +71,7 @@ dependencies = [
  "base64 0.22.1",
  "hex",
  "log",
+ "panels-client",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -2347,6 +2348,14 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "panels-client"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

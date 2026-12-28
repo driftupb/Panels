@@ -1,0 +1,16 @@
+[workspace]
+
+[package]
+name = "panels-embassy-example"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Compile-checked Embassy (embassy-net + embassy-time) example for panels-embedded"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+panels-embedded = { path = "../../sdks/rust/panels-embedded", default-features = false, features = ["embassy"] }
+embassy-net = { version = "0.9", default-features = false, features = ["tcp", "udp", "dhcpv4", "proto-ipv4"] }
+embassy-time = { version = "0.5" }

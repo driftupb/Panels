@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "panels-sdk"
+version = "0.1.0"
+description = "Generic Panels robot-side Python SDK (protocol, server core, stdlib/ASGI adapters)"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+asgi = ["uvicorn>=0.23", "starlette>=0.27"]
+full = ["uvicorn>=0.23", "starlette>=0.27"]
+
+[tool.setuptools.packages.find]
+include = ["panels_sdk*"]

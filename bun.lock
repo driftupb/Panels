@@ -34,6 +34,7 @@
       "name": "panels-app",
       "version": "0.1.0",
       "dependencies": {
+        "@panels/client": "workspace:*",
         "@panels/sdk": "workspace:*",
         "@sveltejs/adapter-static": "^3.0.10",
         "@tauri-apps/api": "^2.12.4",
@@ -53,6 +54,13 @@
         "svelte-check": "^4.7.7",
         "typescript": "~6",
         "vite": "^8.3.5",
+      },
+    },
+    "clients/typescript": {
+      "name": "@panels/client",
+      "version": "0.1.0",
+      "dependencies": {
+        "@panels/sdk": "workspace:*",
       },
     },
     "examples/demo-robot": {
@@ -77,7 +85,7 @@
         "@panels/sdk": "workspace:*",
       },
     },
-    "sdk": {
+    "sdks/typescript": {
       "name": "@panels/sdk",
       "version": "0.1.0",
       "peerDependencies": {
@@ -146,7 +154,9 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
-    "@panels/sdk": ["@panels/sdk@workspace:sdk"],
+    "@panels/client": ["@panels/client@workspace:clients/typescript"],
+
+    "@panels/sdk": ["@panels/sdk@workspace:sdks/typescript"],
 
     "@playwright/test": ["@playwright/test@1.66.1", "", { "dependencies": { "playwright": "1.66.1" }, "bin": { "playwright": "cli.js" } }, "sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA=="],
 

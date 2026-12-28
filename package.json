@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "sdk",
+    "sdks/typescript",
+    "clients/typescript",
     "app",
     "examples/demo-robot",
     "examples/mcu-robot"
@@ -11,13 +12,22 @@
   "scripts": {
     "dev": "bun run --cwd app dev",
     "build": "bun run --cwd app build",
-    "test:sdk": "vitest run --config sdk/vitest.config.ts",
-    "test:unit": "vitest run --config app/vitest.config.ts",
-    "test:rust": "cargo test --manifest-path Cargo.toml",
-    "test:e2e": "playwright test --config app/playwright.config.ts",
-    "test": "bun run test:sdk && bun run test:unit && bun run test:rust && bun run test:e2e",
+    "build:examples": "bun run --cwd examples/demo-robot build",
     "check": "bun run --cwd app check",
-    "build:examples": "bun run --cwd examples/demo-robot build"
+    "test:sdk": "vitest run --config sdks/typescript/vitest.config.ts",
+    "test:client:ts": "vitest run --config clients/typescript/vitest.config.ts",
+    "test:sdk:py": "PYTHONPATH=sdks/python python3 -m unittest discover -s sdks/python/tests",
+    "test:client:py": "PYTHONPATH=sdks/python:clients/python python3 -m unittest discover -s clients/python/tests",
+    "test:sdk:rust": "cargo test --manifest-path sdks/rust/Cargo.toml -p panels-protocol -p panels-sdk",
+    "test:sdk:rust-embedded": "cargo test --manifest-path sdks/rust/Cargo.toml -p panels-embedded --features embedded-io && cargo check --manifest-path sdks/rust/Cargo.toml -p panels-protocol --target thumbv7em-none-eabihf && cargo check --manifest-path sdks/rust/Cargo.toml -p panels-embedded --target thumbv7em-none-eabihf && cargo check --manifest-path sdks/rust/Cargo.toml -p panels-embedded --target thumbv7em-none-eabihf --features embassy && cargo check --manifest-path examples/rust-embassy-robot/Cargo.toml --target thumbv7em-none-eabihf",
+    "test:sdk:c": "sh sdks/c/test.sh",
+    "test:client:rust": "cargo test --manifest-path clients/rust/Cargo.toml",
+    "test:interop": "python3 protocol/interop.py",
+    "test:unit": "vitest run --config app/vitest.config.ts && bun run test:client:ts",
+    "test:rust": "cargo test --manifest-path Cargo.toml",
+    "test:examples": "cargo check --manifest-path examples/rust-embassy-robot/Cargo.toml --target thumbv7em-none-eabihf && cargo build --manifest-path examples/rust-embedded-host/Cargo.toml && cargo build --manifest-path examples/rust-robot/Cargo.toml",
+    "test:e2e": "playwright test --config app/playwright.config.ts",
+    "test": "bun run test:sdk && bun run test:unit && bun run test:sdk:py && bun run test:client:py && bun run test:sdk:rust && bun run test:sdk:rust-embedded && bun run test:sdk:c && bun run test:client:rust && bun run test:rust && bun run test:interop && bun run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

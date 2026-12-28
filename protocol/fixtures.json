@@ -1,0 +1,148 @@
+{
+  "description": "Shared Panels protocol golden fixtures. Every SDK (TypeScript, Rust, Python, C) must validate and produce equivalent wire payloads.",
+  "info": {
+    "id": "fixture-robot",
+    "name": "Fixture Robot",
+    "icon": "/panels/v1/assets/icon.svg",
+    "description": "Shared conformance robot",
+    "transport": "http",
+    "protocolVersion": 1,
+    "assetsVersion": "fixture-1",
+    "auth": { "mode": "none" },
+    "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": true },
+    "limits": { "maxConcurrentRequests": 4, "maxTelemetryHz": 10 }
+  },
+  "beacon": {
+    "t": "panels.beacon",
+    "id": "fixture-robot",
+    "name": "Fixture Robot",
+    "port": 8080,
+    "host": "127.0.0.1",
+    "transport": "http",
+    "protocolVersion": 1,
+    "assetsVersion": "fixture-1",
+    "auth": { "mode": "none" },
+    "icon": "/panels/v1/assets/icon.svg",
+    "description": "Shared conformance robot",
+    "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": true },
+    "limits": { "maxConcurrentRequests": 4, "maxTelemetryHz": 10 },
+    "ttlMs": 2500
+  },
+  "manifest": {
+    "assetsVersion": "fixture-1",
+    "assets": [
+      { "path": "/panels/v1/assets/icon.svg", "kind": "icon", "etag": "\"icon-1\"" }
+    ],
+    "widgets": [
+      {
+        "id": "telemetry",
+        "name": "Telemetry",
+        "builtin": "telemetry",
+        "config": {
+          "title": "Telemetry",
+          "topic": "telemetry",
+          "metrics": [
+            { "key": "battery", "label": "Battery", "unit": "%" },
+            { "key": "speed", "label": "Speed", "unit": "m/s" }
+          ]
+        },
+        "minW": 3,
+        "minH": 2,
+        "topics": ["telemetry"]
+      },
+      {
+        "id": "controls",
+        "name": "Controls",
+        "builtin": "controls",
+        "config": {
+          "title": "Controls",
+          "actions": [
+            { "label": "Beep", "topic": "command", "payload": { "beep": true } }
+          ]
+        },
+        "minW": 3,
+        "minH": 2,
+        "topics": ["command"]
+      }
+    ],
+    "navlets": [
+      { "id": "workspaces", "name": "Workspaces", "builtin": "workspaces" },
+      {
+        "id": "badge",
+        "name": "Battery Badge",
+        "builtin": "badge",
+        "config": { "label": "Battery", "topic": "telemetry", "field": "battery", "unit": "%" },
+        "topics": ["telemetry"]
+      }
+    ],
+    "templates": [
+      {
+        "name": "Fixture Dashboard",
+        "widgets": [
+          { "x": 0, "y": 0, "w": 4, "h": 3, "widgets": [{ "widgetID": "telemetry" }] },
+          { "x": 4, "y": 0, "w": 4, "h": 3, "widgets": [{ "widgetID": "controls" }] }
+        ],
+        "navlets": [{ "navletID": "workspaces" }, { "navletID": "badge" }]
+      }
+    ],
+    "settingsSchema": {
+      "sections": [
+        {
+          "id": "node",
+          "title": "Node",
+          "fields": [
+            { "key": "enabled", "label": "Enabled", "type": "boolean", "default": true },
+            { "key": "rate", "label": "Rate (Hz)", "type": "range", "min": 1, "max": 10, "step": 1, "default": 2 },
+            {
+              "key": "mode",
+              "label": "Mode",
+              "type": "select",
+              "options": [
+                { "label": "Low", "value": "low" },
+                { "label": "High", "value": "high" }
+              ],
+              "default": "low"
+            },
+            { "key": "name", "label": "Name", "type": "string", "default": "Fixture" },
+            { "key": "reboot", "label": "Reboot", "type": "action" }
+          ]
+        }
+      ]
+    }
+  },
+  "settings": { "enabled": true, "rate": 2, "mode": "low", "name": "Fixture" },
+  "batchRequest": [
+    { "id": "r1", "method": "GET", "path": "/panels/v1/settings" },
+    { "id": "r2", "method": "PATCH", "path": "/panels/v1/settings", "body": { "name": "Changed" } }
+  ],
+  "batchResponse": [
+    { "id": "r1", "status": 200, "body": { "enabled": true, "rate": 2, "mode": "low", "name": "Fixture" } },
+    { "id": "r2", "status": 200, "body": { "enabled": true, "rate": 2, "mode": "low", "name": "Changed" } }
+  ],
+  "clientWsFrames": [
+    { "type": "subscribe", "topic": "telemetry" },
+    { "type": "unsubscribe", "topic": "telemetry" },
+    { "type": "publish", "topic": "command", "payload": { "beep": true } },
+    { "type": "client.context", "context": { "latencyMode": "balanced", "visibleWidgets": ["telemetry"], "activeTopics": ["telemetry"] } },
+    { "type": "auth", "key": "secret" }
+  ],
+  "serverWsFrames": [
+    { "type": "subscribed", "topic": "telemetry" },
+    { "type": "unsubscribed", "topic": "telemetry" },
+    { "type": "event", "topic": "telemetry", "payload": { "battery": 90 }, "ts": 1700000000000 },
+    { "type": "assets.changed", "assetsVersion": "fixture-2" },
+    { "type": "settings.changed", "settings": { "enabled": true } },
+    { "type": "notification", "message": "hello", "level": "info" },
+    { "type": "error", "message": "bad frame" }
+  ],
+  "invalidInfo": [
+    { "id": "", "name": "x" },
+    { "id": "fixture-robot", "name": "Fixture", "transport": "http", "protocolVersion": 1, "assetsVersion": "v1", "auth": { "mode": "magic" }, "capabilities": { "ws": true, "batch": true, "settings": true, "declarativeOnly": false }, "limits": { "maxConcurrentRequests": 1, "maxTelemetryHz": 1 } }
+  ],
+  "invalidWsFrames": [
+    { "type": "subscribe" },
+    { "type": "assets.changed" },
+    { "type": "unknown" },
+    { "type": "client.context", "context": { "latencyMode": "turbo", "visibleWidgets": [], "activeTopics": [] } }
+  ]
+}

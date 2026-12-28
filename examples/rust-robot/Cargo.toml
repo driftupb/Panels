@@ -1,0 +1,13 @@
+[workspace]
+
+[package]
+name = "panels-rust-robot"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Classical Rust Generic Panels example robot (full tier: axum, WS, auth, batching, gzip, discovery)"
+
+[dependencies]
+panels-sdk = { path = "../../sdks/rust/panels-sdk" }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time"] }

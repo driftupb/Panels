@@ -1,0 +1,15 @@
+[workspace]
+
+[package]
+name = "panels-embedded-host-example"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Host-runnable MCU-tier example server for panels-embedded (used by local demos and interop tests)"
+
+[[bin]]
+name = "rust-embedded-host"
+path = "src/main.rs"
+
+[dependencies]
+panels-embedded = { path = "../../sdks/rust/panels-embedded", features = ["embedded-io"] }

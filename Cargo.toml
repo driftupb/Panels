@@ -8,6 +8,7 @@ members = [
 ]
 
 default-members = ["app/src-tauri"]
+exclude = ["sdks/rust", "clients/rust"]
 
 [workspace.package]
 version = "0.1.0"

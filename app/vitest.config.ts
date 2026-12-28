@@ -5,9 +5,10 @@ export default defineConfig({
   root: path.resolve(import.meta.dirname),
   resolve: {
     alias: {
-      "@panels/sdk": path.resolve(import.meta.dirname, "../sdk/src/index.ts"),
-      "@panels/sdk/protocol": path.resolve(import.meta.dirname, "../sdk/src/protocol.ts"),
+      "@panels/sdk": path.resolve(import.meta.dirname, "../sdks/typescript/src/index.ts"),
+      "@panels/sdk/protocol": path.resolve(import.meta.dirname, "../sdks/typescript/src/protocol.ts"),
       "$lib": path.resolve(import.meta.dirname, "src/lib"),
+      "@panels/client": path.resolve(import.meta.dirname, "../clients/typescript/src/index.ts"),
     },
   },
   test: {

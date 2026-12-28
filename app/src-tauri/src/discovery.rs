@@ -90,46 +90,12 @@ impl fmt::Display for DiscoveryEvent {
     }
 }
 
-#[derive(Debug, Deserialize)]
-struct BeaconAuth {
-    #[serde(default)]
-    mode: Option<String>,
-}
-
-/// Compact UDP beacon packet sent by microcontrollers:
-/// `{"t":"panels.beacon","id":"...","name":"...","port":8080,...}`
-#[derive(Debug, Deserialize)]
-struct UdpBeacon {
-    #[serde(rename = "t", default)]
-    kind: Option<String>,
-    id: String,
-    #[serde(default)]
-    name: String,
-    port: u16,
-    #[serde(default)]
-    host: Option<String>,
-    #[serde(default)]
-    path: Option<String>,
-    #[serde(default)]
-    transport: Option<String>,
-    #[serde(default, rename = "protocolVersion")]
-    protocol_version: Option<u32>,
-    #[serde(default, rename = "assetsVersion")]
-    assets_version: Option<String>,
-    #[serde(default)]
-    auth: Option<BeaconAuth>,
-    #[serde(default, rename = "authMode")]
-    auth_mode: Option<String>,
-    #[serde(default)]
-    icon: Option<String>,
-    #[serde(default)]
-    description: Option<String>,
-    #[serde(default)]
-    capabilities: Option<Capabilities>,
-    #[serde(default)]
-    limits: Option<Limits>,
-    #[serde(default, rename = "ttlMs")]
-    ttl_ms: Option<u64>,
+fn normalize_host(host: &str, is_ipv6: bool) -> String {
+    if is_ipv6 {
+        format!("[{host}]")
+    } else {
+        host.to_string()
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -139,88 +105,38 @@ pub struct ParsedBeacon {
     pub protocol_version: u32,
 }
 
-fn normalize_host(host: &str, is_ipv6: bool) -> String {
-    if is_ipv6 {
-        format!("[{host}]")
-    } else {
-        host.to_string()
-    }
-}
-
+/// Parse a compact Panels UDP discovery beacon using the shared Rust client
+/// protocol crate (same parser used by Rust consumers and validated against
+/// `protocol/fixtures.json`).
 pub fn parse_udp_beacon(payload: &[u8], source_ip: &str, now_ms: u64) -> Result<ParsedBeacon, String> {
-    let beacon: UdpBeacon = serde_json::from_slice(payload).map_err(|e| format!("invalid beacon JSON: {e}"))?;
-    if let Some(kind) = &beacon.kind {
-        if kind != "panels.beacon" {
-            return Err(format!("unexpected beacon type: {kind}"));
-        }
-    }
-    if beacon.id.trim().is_empty() {
-        return Err("beacon id must not be empty".into());
-    }
-    if beacon.port == 0 {
-        return Err("beacon port must be > 0".into());
-    }
-    if let Some(version) = beacon.protocol_version {
-        if version != 1 {
-            return Err(format!("unsupported panels protocolVersion: {version}"));
-        }
-    }
-    // Prefer the actual UDP source address so a payload cannot redirect a robot id
-    // to an arbitrary host (id-collision / address hijack).
-    let host = if !source_ip.trim().is_empty() {
-        source_ip
-    } else {
-        beacon
-            .host
-            .as_deref()
-            .filter(|h| !h.trim().is_empty() && *h != "0.0.0.0" && *h != "::")
-            .unwrap_or("127.0.0.1")
-    };
-    let is_ipv6 = host.contains(':') && !host.starts_with('[');
-    let path = beacon.path.unwrap_or_default();
-    let path = if path.is_empty() || path.starts_with('/') {
-        path
-    } else {
-        format!("/{path}")
-    };
-    let transport = beacon.transport.unwrap_or_else(|| "http".to_string());
-    let scheme = if transport == "https" { "https" } else { "http" };
-    let address = format!(
-        "{scheme}://{}:{}{}",
-        normalize_host(host, is_ipv6),
-        beacon.port,
-        path
-    );
-    let id = beacon.id.trim().to_string();
-    let name = if beacon.name.trim().is_empty() {
-        id.clone()
-    } else {
-        beacon.name
-    };
-    let auth_mode = beacon
-        .auth
-        .and_then(|a| a.mode)
-        .or(beacon.auth_mode)
-        .unwrap_or_else(|| "none".to_string());
+    let parsed = panels_client::parse_beacon_payload(payload, source_ip, now_ms)?;
     let robot = DiscoveryRobot {
-        id,
-        name,
-        address,
-        transport,
-        assets_version: beacon.assets_version.unwrap_or_default(),
-        auth_mode,
-        icon: beacon.icon,
-        description: beacon.description,
-        capabilities: beacon.capabilities.unwrap_or_default(),
-        limits: beacon.limits.unwrap_or_default(),
+        id: parsed.id,
+        name: parsed.name,
+        address: parsed.address,
+        transport: parsed.transport,
+        assets_version: parsed.assets_version,
+        auth_mode: parsed.auth_mode,
+        icon: parsed.icon,
+        description: parsed.description,
+        capabilities: Capabilities {
+            ws: parsed.capabilities.ws,
+            batch: parsed.capabilities.batch,
+            settings: parsed.capabilities.settings,
+            declarative_only: parsed.capabilities.declarative_only,
+        },
+        limits: Limits {
+            max_concurrent_requests: parsed.limits.max_concurrent_requests,
+            max_telemetry_hz: parsed.limits.max_telemetry_hz,
+        },
         online: true,
         last_seen: now_ms,
         source: "udp".to_string(),
     };
     Ok(ParsedBeacon {
         robot,
-        ttl_ms: beacon.ttl_ms.unwrap_or(DEFAULT_TTL_MS).clamp(100, 60_000),
-        protocol_version: beacon.protocol_version.unwrap_or(1),
+        ttl_ms: parsed.ttl_ms,
+        protocol_version: parsed.protocol_version,
     })
 }
 
