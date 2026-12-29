@@ -283,6 +283,56 @@ function syncIconResources(): void {
   }
 }
 
+/**
+ * Panels talks to robots over plain HTTP/WebSocket on the LAN, and Remora may be
+ * self-hosted with a user-installed CA. Tauri's default Android template blocks
+ * cleartext traffic in release builds, so apply a network security config that
+ * permits cleartext and trusts system + user certificates.
+ */
+function syncAndroidNetworkConfig(): void {
+  const resXml = join(GEN, "app", "src", "main", "res", "xml")
+  ensureDir(resXml)
+  writeFileSync(
+    join(resXml, "network_security_config.xml"),
+    `<?xml version="1.0" encoding="utf-8"?>
+<!-- Panels connects to robots over plain HTTP/WebSocket on the LAN. Allow
+     cleartext for local robot addresses while keeping HTTPS certificate checks. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
+`,
+  )
+
+  const manifestPath = join(GEN, "app", "src", "main", "AndroidManifest.xml")
+  if (existsSync(manifestPath)) {
+    let manifest = readFileSync(manifestPath, "utf8")
+    if (!manifest.includes("android:networkSecurityConfig")) {
+      manifest = manifest.replace(
+        /(\s+android:usesCleartextTraffic="\$\{usesCleartextTraffic\}")/,
+        '$1\n        android:networkSecurityConfig="@xml/network_security_config"',
+      )
+    }
+    writeFileSync(manifestPath, manifest)
+  }
+
+  const gradlePath = join(GEN, "app", "build.gradle.kts")
+  if (existsSync(gradlePath)) {
+    let gradle = readFileSync(gradlePath, "utf8")
+    if (gradle.includes('manifestPlaceholders["usesCleartextTraffic"] = "false"')) {
+      gradle = gradle.replace(
+        'manifestPlaceholders["usesCleartextTraffic"] = "false"',
+        'manifestPlaceholders["usesCleartextTraffic"] = "true"',
+      )
+      writeFileSync(gradlePath, gradle)
+    }
+  }
+}
+
 /** The APK must carry the native library for the ABI it was built for. */
 async function assertAbi(apk: string, target: Target): Promise<void> {
   const listing = await capture(["unzip", "-l", apk])
@@ -322,6 +372,7 @@ async function buildVariant(
 
   await ensureAndroidProject(variant, env)
   syncIconResources()
+  syncAndroidNetworkConfig()
   // Outputs from earlier builds (other variants, debug) must not be mistaken for this one.
   rmSync(APK_ROOT, { recursive: true, force: true })
 

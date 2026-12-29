@@ -7,7 +7,7 @@
 # `scripts/lib/windows-docker.ts` mounts the repo read-write (tauri-build writes
 # `src-tauri/gen/schemas`), plus writable cargo/home caches, and runs as the
 # invoking user so the repo and `target/` stay owned by them.
-FROM ubuntu:24.04
+FROM debian:trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \

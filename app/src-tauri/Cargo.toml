@@ -27,7 +27,7 @@ socket2 = { version = "0.6", features = ["all"] }
 tauri = { version = "2.12.4", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-http = "2.8.3"
-tauri-plugin-remora-updater = { git = "https://github.com/OpenSeabed/tauri-plugin-remora-updater.git", tag = "v0.2.0" }
+tauri-plugin-remora-updater = { git = "https://github.com/OpenSeabed/tauri-plugin-remora-updater.git", tag = "v0.2.3" }
 tauri-plugin-native = { path = "native" }
 panels-client = { path = "../../clients/rust", default-features = false }
 tauri-plugin-switch-input = { path = "native/switch-input", optional = true }
