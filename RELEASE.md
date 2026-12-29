@@ -33,7 +33,7 @@ every platform.
 Prerequisites for local releases:
 
 - `bun install`, Rust stable, and `gh auth login` (Cargo fetches the private
-  `OpenSeabed/tauri-plugin-remora-updater` crate over git; `.cargo/config.toml` enables
+  `OpenSeabed/remora-updater` crate over git; `.cargo/config.toml` enables
   `git-fetch-with-cli`).
 - Docker (the Windows NSIS installer is cross-built locally inside `docker/windows.Dockerfile`).
 - Android SDK/NDK at `~/android-sdk` (or `$ANDROID_HOME`), JDK 17, and `unzip`.
